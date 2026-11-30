@@ -8283,6 +8283,156 @@ Both techniques achieve their objectives by adjusting the $d$-axis and $q$-axis 
 \label{sec:mpta}
 %=========================================================================%
 
+Maximum Torque Per Ampere (MPTA) is a control technique that aims to maximize the electromagnetic torque produed for agiven stator current and magnitude. By optimizing the distribution of current between the $d$- and $q$-axis, MPTA can reduce the current required to produce a desired torque, thereby reducing copper losses and improving motor efficiency.
+
+Throughout this text, the PMSM has generally been assumed to be non-salient, such that $L_d = L_q$. However, MPTA is particularly beneficial for salient PMSMs, where $L_d \ne L_q$, as the difference between these inductances introduces an additional torque producing mechanism.
+
+
+%=========================================================================%
+\paragraph{Reluctance Torque}
+%=========================================================================%
+
+Recall the general electromagnetic torque equation for a PMSM:
+
+\begin{equation}
+    T_e = \frac{3}{2}p\left[\lambda_mi_q + (L_d - L_q)i_di_q\right]
+\end{equation}
+
+This equation can be separated into two torque producing components:
+
+\begin{equation}
+    T_e = \underbrace{\frac{3}{2}p\lambda_mi_q}_{\text{Permanent-magnet torque}} +
+    \underbrace{\frac{3}{2}p(L_d - L_q)i_di_q}_{\text{Reluctance Torque}}
+\end{equation}
+
+
+The first term represents torque produced by the interaction between the rotor's permanent magnet flux and the stator current, as we have seen previously. The second term, known as the reluctance torque, arises from differences in the magnetic reluctance along the rotor's $d$- and $q$-axis.
+
+For a non-salient PMSM, $L_d = L_q$, and the reluctance torque term disappears. Consequently, torque depends entirely on the $q$-axis current, and commanded a non zero $d$-axis current provides no additional torque. In this case, MPTA is achieved simply by setting $i_d = 0$.
+
+However, in salient machines such as Interior Permanent Magnet Synchronous Motors (IPMSMs), the rotor geometry introduces different magnetic reluctances along the two axes. The embedded magnets and surrounding flux barriers typically create higher reluctance (i.e magnetic resistance) along the $d$-axis than the $q$-axis, resulting in:
+
+\begin{equation}
+    L_q > L_d
+\end{equation}
+
+A rotor with unequal magnetic reluctances experiences a tendency to align its lower reluctance axis with the stator's magnetic field. This produces reluctance torque, even independently of the rotors permanent magnets. For a typical IPMSM, the term ($L_d - L_q$) is negative. Assuming positive torque production ($i_q > 0$), commanding a negative $d$-axis current produces a positive reluctance torque contribution:
+
+\begin{equation}
+    \underbrace{(L_d - L_q)}_{<0}
+    \underbrace{i_d}_{<0}
+    \underbrace{i_d}_{>0} > 0
+\end{equation}
+
+Physically, introducing negative $d$-axis current changes the orientation of the stator current vector relative to the rotor's magnetic axes. This allows the controller to exploit the rotor's saliency to produce additional positive torque. Although negative $d$-axis current also opposes the permanent magnet flux, the additional reluctance torque is not produced by weakening the magnetic field. Rather, it results from the interaction between the stator's magnetic field and the rotor's unequal magnetic reluctances.
+
+
+%=========================================================================%
+\paragraph{Optimal Current References}
+%=========================================================================%
+
+While negative $d$-axis current can increse the torque produced by a salient PMSM, it also contributes to the total stator current magnitude.
+
+\begin{equation}
+    I_s = \sqrt{i_d^2 + i_q^2}
+\end{equation}
+
+For a fixed current magnitude, increasing the magnitude of $i_d$ necessarily reduces the available $q$-axis current. This creates a tradeoff: negative $d$-axis current increases reluctance torque, but the corresponding reduction in $q$-axis current decreases permanent magnet torque.
+
+An optimal distribution of current must therefore exist that maximizes the total electromagnetic torque for a given stator current magnitude. To determine this operating point, define:
+
+\begin{equation}
+    \Delta L = L_q - L_d > 0
+\end{equation}
+
+The electromagnetic torque equation can then be written as:
+
+\begin{equation}
+    T_e = \frac{3}{2}p(\lambda_m - \Delta Li_d)i_q
+\end{equation}
+
+We wish to maximize torque while maintaining a constant stator current magnitude:
+
+\begin{equation}
+    i_d^2 + i_q^2 = I_s^2
+\end{equation}
+
+For positive $q$-axis current, rearranging the current constraint gives:
+
+\begin{equation}
+    i_q = \sqrt{I_s^2 - i_d^2}
+\end{equation}
+
+Substituting into the torque equation:
+
+\begin{equation}
+    T_e(i_d) = \frac{3}{2}p(\lambda_m - \Delta Li_d)\sqrt{I_s^2 - i_d^2}
+\end{equation}
+
+With torque now expressed as a function of $d$-axis current, the optimal operating point can be found by differentiating with respect to $i_d$ and setting the result equal to zero:
+
+\begin{equation}
+    \frac{dT_e}{di_d} = 0
+\end{equation}
+
+Differentiating and simplifying significantly yields:
+
+\begin{equation}
+    2\Delta L i_d^2 - \lambda_m i_d - \Delta L I_s^2 = 0
+\end{equation}
+
+Solving this using the quadractic equation gives:
+
+\begin{equation}
+    i_{d,\mathrm{MPTA}}^* =
+    \frac{\lambda_m \pm \sqrt{\lambda_m^2 + 8\Delta L^2 I_s^2}}{4\Delta L}
+\end{equation}
+
+We are looking for the solution which yields a negative $d$-axis current. We know that $\sqrt{\lambda_m^2 + 8\Delta L^2 I_s^2} > \lambda_m$ is always true, giving a negative value in the numerator. For $L_q > L_d$, the denominator is postive, resulting in a negative value for $i_d$. Therefore, we select the negative solution:
+
+\begin{equation}
+    i_{d,\mathrm{MPTA}}^* =
+    \frac{\lambda_m - \sqrt{\lambda_m^2 + 8\Delta L^2 I_s^2}}{4\Delta L}
+\end{equation}
+
+And the corresponding $q$-axis current reference can then be determined from the current magnitude constraint:
+
+\begin{equation}
+    i_{q,\mathrm{MPTA}}^* = \sqrt{I_s^2 - (i_{d,\mathrm{MPTA}}^*)^2}
+\end{equation}
+
+These expressions define the optimal current distribution for a given stator current magnitude, assuming constant motor inductances and permanent magnet flux linkage. As the total stator current increases, the magnitude of the optimal negative $d$-axis current also increases, allowing a greater contribution from reluctance torque.
+
+
+%=========================================================================%
+\paragraph{Implementation of MPTA Control}
+%=========================================================================%
+
+In the cascaded control architecture, the outer velocity controller generates a torque reference, $T_e^*$, which must be converted into d-axis and q-axis current references for the inner FOC current controllers.
+
+For a non-salient PMSM, this conversion is straightforward, as torque depends entirely on the q-axis current. However, for a salient PMSM, there are multiple combinations of d-axis and q-axis currents capable of producing the same electromagnetic torque. The MTPA algorithm must therefore determine the combination that produces the requested torque with the minimum stator current magnitude.
+
+This requires satisfying both the electromagnetic torque equation and the MTPA optimality condition derived previously. For a typical IPMSM, defining $\Delta L=L_q-L_d>0$, these equations are:
+
+\begin{equation}
+    T_e^*=\frac{3}{2}p(\lambda_m-\Delta Li_d)i_q    
+\end{equation}
+
+\begin{equation}
+    \Delta L(i_d^2-i_q^2)-\lambda_m i_d=0    
+\end{equation}
+
+Solving these equations simultaneously gives the optimal d-axis and q-axis current references for a specified torque command.
+
+One approach is to solve the equations numerically during operation. Alternatively, a lookup table can be generated beforehand by evaluating the MTPA equations over the motor's allowable current range. For each current magnitude, the optimal d-axis and q-axis currents are calculated, along with their corresponding electromagnetic torque. These values are then stored as a relationship between requested torque and the optimal current references:
+
+\begin{equation}
+    T_e^*\longrightarrow(i_{d,\mathrm{MTPA}}^*,i_{q,\mathrm{MTPA}}^*)
+\end{equation}
+
+During operation, the MTPA algorithm uses the torque reference from the outer controller to retrieve the corresponding current references, with interpolation between stored values where necessary. This approach avoids repeatedly solving nonlinear equations and is particularly useful when experimentally determined MTPA trajectories are used to account for magnetic saturation.
+
+The resulting current references are supplied to the inner FOC current controllers, subject to the motor's current and voltage constraints. At lower speeds, where sufficient voltage headroom is available, the motor can operate along the MTPA trajectory.
 
 %=========================================================================%
 \subsubsection{Field Weakening (FW)}
@@ -8432,7 +8582,7 @@ The maximum allowable stator current is constrained by the current ratings and t
     i_d^2 + i_q^2 \le I_{\max}^2
 \end{equation}
 
-To ensure the total commanded current reamins within the maximum, the maximum permissiable $q$-axis current can eb calculated from the commanded $d$-axis current. Rearranging:
+To ensure the total commanded current reamins within the maximum, the maximum permissiable $q$-axis current can be calculated from the commanded $d$-axis current. Rearranging:
 
 \begin{equation}
     i_{q,\max}^* \le \sqrt{I_{\max}^2 - (i_d^*)^2}
@@ -8444,7 +8594,7 @@ The $q$-axis current reference can then be limited according to:
     i_q^* = \operatorname{clamp}\left( i_{q,\mathrm{requested}}^*, -i_{q,\max}^*, i_{q,\max}^* \right)
 \end{equation}
 
-The $d$-axis reference must also be constrained so that its magnitude never exceeds the allowable current, as well as any motor specific negative $d$-axis current limit required to prevent permanent magnet demagnetization. We can see a section of the field oriented control block diagram in Figure \ref{} with an expanded block to show the components and steps to field weakening.
+The $d$-axis reference must also be constrained so that its magnitude never exceeds the allowable current, as well as any motor specific negative $d$-axis current limit required to prevent permanent magnet demagnetization. We can see a section of the field oriented control block diagram in Figure \ref{fig:field-weakening-block-diagram} with an expanded block to show the components and steps to field weakening.
 
 \begin{figure}[htbp]
     \centering
@@ -8516,3 +8666,4 @@ Lastly, altough field weakening extends the motor's achievable speed range, it d
 -Fourier derivation to show that for any arbitrary balanced 3 phase quantity, the sum is zero if and only if it contains no zero sequence component
 2. Fix cascaded control structure block diagram to show position controller as proportional only
 3. Add current elipse to field weakening section
+4. More detail in MPTA derivation
