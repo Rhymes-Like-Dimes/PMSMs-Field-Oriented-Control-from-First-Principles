@@ -8348,11 +8348,11 @@ That is, this equation gives the maximum achievable electrical angular velocity 
 
 From this equation, we can see three ways of increasing the maximum operating point:
 
-\begin{itemize}
+\begin{enumerate}
     \item Increase the DC bus voltage, $V_{DC}$
     \item Decrease the magnitude of $q$-axis current, $i_q$
     \item Apply negative $d$-axis current, $i_d$, to reduce the effective flux linkage
-\end{itemize}
+\end{enumerate}
 
 Increasing the DC bus voltage would allow the motor to operating at higher speeds without modifying its current references. However, the DC bus voltage is generally fixed for a given application, or limited by the inverter hardware. Consequently, increasing DC bus voltage is not typically an available control action during operation.
 
@@ -8451,7 +8451,7 @@ The $d$-axis reference must also be constrained so that its magnitude never exce
     \includegraphics[
         width=\textwidth,
         keepaspectratio
-    ]{field-weakening-block-diagram.pdf}
+    ]{images/field-weakening-block-diagram.pdf}
 
     \caption{Field Weaking Block in Field Oriented Control}
     \label{fig:field-weakening-block-diagram}
