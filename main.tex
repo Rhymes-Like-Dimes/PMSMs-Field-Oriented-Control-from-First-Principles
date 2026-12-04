@@ -8616,30 +8616,717 @@ Together the voltage and current constraints define the feasible operating regio
 Lastly, altough field weakening extends the motor's achievable speed range, it does not directly regulate motor speed. Instead, the speed controller remains responsible for tracking the commanded velocity, while the field weakening controller adjust the $d$-axis current reference to prevent the inverter's voltage limitation from restricting current regulation. In otherwords, field weakening doesn't control motor speed directly; It removes the voltage constraint that prevents the speed controller from achieving its reference. 
 
 
+%=========================================================================%
+\subsection{Discrete-Time Field Oriented Control}
+\label{sec:discrete-foc}
+%=========================================================================%
+
+Previously, we have formulated the field oriented control system in continuous-time domain, in which the motor dynamics, feedback signals, and control laws are described by continous-time differential equations. In practice, however, FOC is implemented on a digital processing system, such as a microcontroller (MCU) or digital signal processor (DSP), which acquires measurements, performs computations, and updates control outputs at discrete instants in time.
+
+Although the physical dynamics of the motor remain continous, the introduction of a digital controller results in a sampled data control system containing both continuous-time and discrete-time components. Consequently, the continuous-time control laws bust be reformulated into discrete-time representations suitable for numerical implementation.
+
+The process of sampling, discretization, computation, and pulse-width modulation introduce additional dynamics and limitations that were not considered in teh ideal continuous-time controller design. These effects influence the transient response, stability, and bandwidth of the system and must therefore be accounted for during the design of a digitally implemented FOC system.
+
+This section develops the theoretical foundations of sampled-data control, derives discrete-time representations of current controllers and motor dynamics, and investigates the effects of sampling and computational delay on closed loop performance. These concepts are subsequently extended to the practical execution and synchronization of the field oriented control algorithm.
+
+
+%=========================================================================%
+\subsubsection{Sampling the Control System}
+\label{sec:sampling}
+%=========================================================================%
+
+In a digitally implemented control system, however, feedback quantities are acquired at discrete instants in time, and control actions are calculated and updated at finite intervals. Despite the discrete-time operation of the controller, the physical dynamics of the PMSM reamin continuous. The resulting system is therefore a hybrid of continuous-time and discrete-time components, known as a sampled-data control system.
+
+The process of converting continuous-time signals into discrete-time signals is known as sampling. The frequency at which these quantities are sampled is called the sampling frequency, $f_s$, and influences the information available to the controller, the achievable control bandwidth, and the dynamic performance and stability of the closed-loop system.
+
+Consider an arbitrary continous-time signal:
+
+\[
+    x(t), \qquad t \in \mathbb{R}
+\]
+
+A digital controller acquires measurements of this signal at discrete instants, spaced by the sampling period, $T_s$:
+
+\[
+    t_k = kT_s, \qquad k \in \mathbb{Z}
+\]
+
+Where $k$ is the smaple index. Evaluating the continuous-time signal at each sampling instant produces a discrete-time sequence:
+
+\[
+    x[k] = x(kT_s)
+\]
+
+The corresponding sampling frequency is defined as:
+
+\begin{equation}
+    f_s = \frac{1}{T_s}
+\end{equation}
+
+Similarily, the angular sampling frequency is:
+
+\begin{equation}
+    \omega_s = 2\pi f_s = \frac{2\pi}{T_s}
+\end{equation}
+
+
+%=========================================================================%
+\paragraph{Sampling and Quantization}
+%=========================================================================%
+
+Although the terms discrete-time signal and digital signal are often used interchangably, there is an important distinction between them. 
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{Signal type} &
+        \textbf{Independent variable (time)} &
+        \textbf{Dependent variable (amplitude)} \\
+        \midrule
+        Continuous-time analog & Continuous & Continuous \\
+        Discrete-time, continuous-valued & Discrete & Continuous \\
+        Digital & Discrete & Quantized \\
+        \bottomrule
+    \end{tabular}
+    \caption{Classification of signal types}
+    \label{tab:signal_types}
+\end{table}
+
+Sampling discretizes the independent variable (time), without necessarily discretizing the dependent variable (amplitude). In an actual digital control system, the sampled quantity must also be represented using a finite number of numerical values. This process is referred to as quantization. The combined sampling and quantization operation can be expressed as:
+
+\[
+    x_q[k] = Q{x(kT_s)}
+\]
+
+Where $Q{\cdot}$ represents the quantization operation. For an ideal $N$-bit analog-to-digital converter (ADC) with a full-scale range of $V_{FS}$, the quantization step size is:
+
+\begin{equation}
+    \Delta V = \frac{V_{FS}}{2^N}
+\end{equation}
+
+For the initial development of discrete-time FOC, we will assume that quantization errors are negligible. This allows us to treat sampled signals as continuous-valued discrete-time sequences.
+
+
+%=========================================================================%
+\paragraph{Mathematical Representation of Sampling}
+%=========================================================================%
+
+Although sampling can simply be expressed as evaluating a continuous-time signal at discrete instants, this representation does not immediately reveal how sampling affects the frequency content of the signal. To investigate these effects, we require a mathematical representation of sampling that can be analyzed using the Fourier transform. This is accomplished using an impulse train, and the Dirac delta function, $\delta(t)$.
+
+The Dirac delta function is a generalized function defined by its special properties rather than a conventional algebraic expression. It can be defined by the following properties:
+
+\begin{equation}
+    \delta(t) = 0, \qquad t \ne 0
+\end{equation}
+
+\begin{equation}
+    \int_{-\infty}^{\infty} \delta(t) dt = 1
+\end{equation}
+
+Informally, the Dirac delta can be interpreted as an infinitely narrow impulse possessing unit area, with an infinite amplitude. However, it is not an ordinary function and should not strictly be interpreted as having a conventional infinite numerical value at $t=0$. In fact, $\delta(t)|_{t=0}$ is formally undefined. Because the Dirac delta is a generalized function rather than a traditional function, \textit{it is strictly defined by how it behaves inside an integral}. Of particular importance is its \textit{sifting property}:
+
+\begin{equation}
+    \int_{-\infty}^{\infty} x(t)\delta(t-t_0) dt = x(t_0)
+\end{equation}
+
+Multiplication by a shifted Dirac delta therefore selects the value of a continuous-time function at a particular instant. This can be proven using the related property:
+
+\begin{equation}
+    x(t)\delta(t-t_0) = x(t_0)\delta(t-t_0)
+\end{equation}
+
+This property forms the mathematical basis of ideal impulse sampling.
+
+
+%=========================================================================%
+\paragraph{The Periodic Impulse Train}
+%=========================================================================%
+
+Consider a pariodic sequence of Dirac delta impulses separated by the sampling period $T_s$:
+
+\begin{equation}
+    p(t) = \sum_{k=-\infty}^{\infty} \delta(t-kT_s)
+\end{equation}
+
+This function is referred to as a periodic impulse train, or alternatively, a Dirac comb as shown in Figure \ref{fig:dirac-comb}. Expanding several terms:
+
+\begin{equation}
+    p(t) = \ldots + \delta(t+2T_s) + \delta(t+T_s) + \delta(t) + \delta(t-T_s) + \delta(t-2T_s) + \ldots
+\end{equation}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{dirac-comb.png}
+    \caption{Dirac Comb (Impulse Train)}
+    \label{fig:dirac-comb}
+\end{figure}
+
+Each impulse corresponds to a sampling instant. An ideal impulse sampler can be mathematically represented by multiplying the original continuous-time signal by this periodic impulse train:
+
+\begin{equation}
+    x_s(t) = x(t)p(t) = x(t)\sum_{k=-\infty}^{\infty} \delta(t-kT_s)
+\end{equation}
+
+Distributing $x(t)$ into the summation:
+
+\begin{equation}
+    x_s(t) = \sum_{k=-\infty}^{\infty} x(t)\delta(t-kT_s)
+\end{equation}
+
+Applying the multiplication property of the Dirac delta:
+
+\begin{equation}
+    x(t)\delta(t-kT_s) = x(kT_s)\delta(t-kT_s)
+\end{equation}
+
+We obtain:
+
+\begin{equation}
+    x_s(t) = \sum_{k=-\infty}^{\infty} x(kT_s)\delta(t-kT_s)
+\end{equation}
+
+Recognizing that $x(kT_s) = x[k]$, we can express the sampled signal as:
+
+\begin{equation}
+    x_s(t) = \sum_{k=-\infty}^{\infty} x[k]\delta(t-kT_s)
+\end{equation}
+
+A sampled signal written as an impulse train is not the same thing as a sequence of discrete points with finite amplitudes, $x[k]$. Rather, it is a continuous-tme generlaized function (distribution) defined across all $t \in \mathbb{R}$. Because the Direc delta $\delta(t)$ has units of $s^{-1}$ and infinite peak height with unit area, $x[k]$ represents the weight (area) of each impulse in $V \cdot s$ (or volts after integrating over time) rather than an instantaneous voltage amplitude.
+
+It is therefore imporant to recognize that $x_s(t)$ and $x[k]$ are two different mathematical representations of the same sampled information:
+
+\begin{itemize}
+    \item $x[k]$ is a discrete-time sequence
+    \item $x_s(t)$ is a gneralized continuous-time signal consisting of weighted impulses
+\end{itemize}
+
+The impulse sampled representation is not a description of the actual physical signal produced by an ADC. Rather, it is a mathematical abtraction that allows us to investigate sampling using familiar continuous-time Fourier and Laplace transform techniques. In particular, it allows us to derive the frequency-domain effects of sampling directly. 
+
+
+%=========================================================================%
+\paragraph{Frequency Domain Representation of Sampling}
+%=========================================================================%
+
+Recall the continuous-time Fourier transform of a siganl:
+
+\begin{equation}
+    X(\omega) = \mathcal F\{x(t)\} = \int_{-\infty}^{\infty} x(t)e^{-j\omega t}\,dt
+\end{equation}
+
+The corresponding inverse Fourier transform is:
+
+\begin{equation}
+    x(t) = \mathcal F^{-1}\{X(\omega)\} = \frac{1}{2\pi}\int_{-\infty}^{\infty} X(\omega)e^{j\omega t}\,d\omega
+\end{equation}
+
+One particularly important property of the Fourier transform is that multiplication in the time domain corresponds to convolution in the frequency domain:
+
+\begin{equation}
+    \mathcal F\{x(t)y(t)\} = \frac{1}{2\pi}X(\omega) * Y(\omega)
+\end{equation}
+
+Since the sampling operating is described by:
+
+\begin{equation}
+    x_s(t) = x(t)p(t)
+\end{equation}
+
+Its Fourier transform becomes:
+
+\begin{equation}
+    X_s(\omega) = \frac{1}{2\pi}X(\omega) * P(\omega)
+\end{equation}
+
+To determine the frequency spectrum of the sampled signal, we must therefore first determine the Fourier transform of teh periodic impulse train. Since $p(t)$ is periodic with period $T_s$, it can be represented using a complex exponential Fourier series:
+
+\begin{equation}
+    p(t) = \sum_{n=-\infty}^{\infty} c_n e^{jn\omega_st}, \qquad \omega_s = \frac{2\pi}{T_s}
+\end{equation}
+
+The Fourier series coefficients are given by:
+
+\begin{equation}
+    c_n = \frac{1}{T_s} \int_{-T_s/2}^{T_s/2} p(t)e^{-jn\omega_st} dt
+\end{equation}
+
+Within the selected integration interval, the impulse train contains only a single impulse located at $t=0$. Therefore:
+
+\begin{equation}
+    c_n = \frac{1}{T_s} \int_{-T_s/2}^{T_s/2} \delta(t)e^{-jn\omega_st} dt
+\end{equation}
+
+Applying the sifting property:
+
+\begin{equation}
+    c_n = \frac{1}{T_s}e^{-jn\omega_s(0)} = \frac{1}{T_s}
+\end{equation}
+
+Interestingly, every Fourier series coefficient has the same value, regardless of the harmonic index, $n$. Substituting into the Fourier series:
+
+\begin{equation}
+    p(t) = \frac{1}{T_s} \sum_{n=-\infty}^{\infty} e^{jn\omega_st}
+\end{equation}
+
+Recall the Fourier transform pair (standard Fourier transform table entry):
+
+\begin{equation}
+    \mathcal{F}\{e^{j\omega_0t}\} = 2\pi\delta(\omega - \omega_0)
+\end{equation}
+
+Taking the Fourier transform of the impulse train:
+
+\begin{equation}
+    P(\omega) = \mathcal{F} \left\{ \frac{1}{T_s}\sum_{n=-\infty}^{\infty}e^{jn\omega_st} \right\} = \frac{1}{T_s}\sum_{n=-\infty}^{\infty}\mathcal{F}\{e^{j\omega_0t}\}
+\end{equation}
+
+Therefore:
+
+\begin{equation}
+    P(\omega) = \frac{2\pi}{T_s}\sum_{n=-\infty}^{\infty}\delta(\omega - n\omega_s)
+\end{equation}
+
+This establishes an interesting result: A periodic impulse train in time domain transforms into another periodic impulse train in frequency domain. The spacing between impulses changes from $T_s$ in time domain to $\omega_s$ in frequency domain. Now, we can derive the sampled signal spectrum. Returning to the Fourier transform of the sampled signal:
+
+\begin{equation}
+    X_s{\omega} = \frac{1}{2\pi}X(\omega) * \left[ \frac{2\pi}{T_s}\sum_{n=-\infty}^{\infty}\delta(\omega - n\omega_s) \right]
+\end{equation}
+
+Simplifying:
+
+\begin{equation}
+    X_s{\omega} = \frac{1}{T_s}\sum_{n=-\infty}^{\infty} X(\omega) * \delta(\omega - n\omega_s)
+\end{equation}
+
+An additional characteristic of the Dirac delta is its convolution property:
+
+\begin{equation}
+    X(\omega) * \delta(\omega - \omega_0) = X(\omega - \omega_0)
+\end{equation}
+
+Applying this property gives:
+
+\begin{equation}
+    X_s(\omega) = \frac{1}{T_s} \sum_{n=-\infty}^{\infty} X(\omega - n\omega_s)
+\end{equation}
+
+This is the fundamnetal frequency-domain representation of ideal sampling. Expanding several terms:
+
+\begin{equation}
+    X_s(\omega) = \frac{1}{T_s}[\ldots + X(\omega + 2\omega_s) + X(\omega + \omega_s) + X(\omega) + X(\omega - \omega_s) + X(\omega - 2\omega_s) + \ldots]
+\end{equation}
+
+Sampling therefore produces an infinite number of scaled replicas of the original continuous-time spectrum, each separated by the angular sampling frequency $\omega_s$. For example, suppose the original signal has a bandwidth extending from $-\omega_{\max}$ to $+\omega_{\max}$. After sampling, the original spectrum is replicated as:
+
+\begin{equation}
+    \omega = \ldots, -2\omega_s, -\omega_s, 0, \omega_s, 2\omega_s, \ldots
+\end{equation}
+
+Each replical occupies an interval:
+
+\begin{equation}
+    n\omega_s - \omega_{\max} \leq \omega \leq n\omega_s + \omega_{\max}
+\end{equation}
+
+As the sampling frequency decreases, the spacing between these spectral replicas decreases. Eventually, adjacent replicas begin to overlap, and the invididual contributions of teh original frequency components can no longer be uniquely distinguished. This leads directly to the Nyquist-Shannon sampling theorem.
+
+
+%=========================================================================%
+\paragraph{Nyquist-Shannon Sampling Theorem and Aliasing}
+%=========================================================================%
+
+Consider a band-limited continuous-time signal whose Fourier transform satisfied:
+
+\begin{equation}
+    X(\omega) = 0, \qquad |\omega| > \omega_{\max}
+\end{equation}
+
+That is, the Fourier transform of the original continuous signal contains no frequency content above its maximum frequency and therefore has a limited bandwidth. The original spectrum occupies the interval: 
+
+\[
+    [-\omega_{\max}, \omega_{\max}]
+\]
+
+If we sample this signal and represent it with an impulse train, we showed previously that this generates replicas of the orignal frequency spectrum at multiples of the sampling frequency. Then, in addition to the replica at $\omega = 0$, the first positive frequency replica of the sampled signal Fourier transform, $X_s(\omega)$, occupies:
+
+\[
+    [\omega_s - \omega_{\max}, \omega_s + \omega_{\max}]
+\]
+
+This can be visualized in Figure \ref{fig:sampled-signal-spectrum}, where the original frequency sprectrum and sampled frequency spectrum can be observed for a sufficently high sampling rate such that no overlap occurs. 
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        keepaspectratio
+    ]{sampled-signal-spectrum.pdf}
+
+    \caption{Sampled Signal Spectrum}
+    \label{fig:sampled-signal-spectrum}
+\end{figure}
+
+However, for the spectra at $\omega = 0$ and $\omega = \omega_s$  remain separated, the lower boundary of the first replica must lie above the upper boundary of the original spectrum. Therefore:
+
+\[
+    \omega_s - \omega_{\max} > \omega_{\max}
+\]
+
+Rearranging:
+
+\[
+    \omega_s > 2\omega_{\max}
+\]
+
+Since:
+
+\begin{equation}
+    \omega = 2\pi f
+\end{equation}
+
+We obtain:
+
+\begin{equation}
+    f_s > 2f_{\max}
+\end{equation}
+
+This is the familiar sampling requirement established by the Nyquist-Shannon sampling theorem. Two important terms arise from this relationship:
+
+\begin{itemize}
+    \item \textbf{Nyquist Rate:} The theoretical sampling rate $2f_{\max}$ associated with the highest frequency component of the signal
+    \item \textbf{Nyquest Frequency:} The frequency $f_s/2$ associated with a particular sampling system
+\end{itemize}
+
+When the sampling condition is satisfied, the original spectrum can be theoretically recovered by isolating the central spectral replica using an ideal low pass reconstruction filter and applying the appropriate amplitude scaling. When the condition is not satisfied, adjacent spectral replicas overlap, producing a phenomenon known as aliasing.
+
+For example, consider a continuous-time sinusoidal singal:
+
+\begin{equation}
+    x_1(t) = A\cos(2\pi f_1t)
+\end{equation}
+
+Sampling this signal with sampling period, $T_s$, gives:
+
+\begin{equation}
+    x_1[k] = A\cos(2\pi f_1kT_s)
+\end{equation}
+
+Since $T_s = 1/f_s$:
+
+\begin{equation}
+    x_1[k] = A\cos\left(2\pi\frac{f_1}{f_s}k\right)
+\end{equation}
+
+Now consider a second continuous-time signal:
+ 
+\begin{equation}
+    x_2(t) = A\cos(2\pi f_2t)
+\end{equation}
+
+Where its frequnecy differs from $f_1$ by an integer multiple of the sampling frequency:
+
+\begin{equation}
+    f_2 = f_1 + nf_s
+\end{equation}
+
+Sampling this signal gives:
+
+\begin{equation}
+    x_2[k] = A\cos\left(2\pi\frac{f_1 + nf_s}{f_s}k\right)
+\end{equation}
+
+Expanding:
+
+\begin{equation}
+    x_2[k] = A\cos\left(2\pi\frac{f_1}{f_s}k + 2\pi nk\right)
+\end{equation}
+
+Since $n$ and $k$ are integers, the second term represents an integer multiple of $2\pi$. Therefore:
+
+\begin{equation}
+    x_2[k] = A\cos(2\pi\frac{f_1}{f_s}k)
+\end{equation}
+
+Consequently:
+
+\begin{equation}
+    x_1[k] = x_2[k]
+\end{equation}
+
+
+%=========================================================================%
+\paragraph{Aliasing in Motor Current Measurements}
+%=========================================================================%
+
+Consider a phase current measurement containing a fundamental current component and a higher frequency disturbance:
+
+\begin{equation}
+    i_a(t) = I_1\cos(2\pi f_et) + I_n\cos(2\pi f_nt)
+\end{equation}
+
+Where:
+
+\begin{itemize}
+    \item $I_1$ is the fundamental current amplitude
+    \item $f_e$ is the motor electrical frequency
+    \item $I_n$ is the disturbance amplitude
+    \item $f_n$ is the disurbance frequency
+\end{itemize}
+
+Suppose the current is sampled at $f_s = 20 kHz$. The corresponding Nyquist frequency is $f_N = 10 kHz$. The apparent baseband frequencies of several possible sinusoidal disurbances are shown below:
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{cc}
+        \toprule
+        \textbf{Actual Disturbance Frequency} &
+        \textbf{Apparent Sampled Frequency} \\
+        \midrule
+        1 kHz & 1kHz \\
+        5 kHz & 5 kHz \\
+        9 kHz & 9 kHz \\
+        11 kHz & 9 kHz \\
+        15 kHz & 5 kHz \\
+        19 kHz & 1 kHz \\
+        20 kHz & DC \\
+        21 kHz & 1 kHz \\
+        40 kHz & DC \\
+        \bottomrule
+    \end{tabular}
+    \caption{Aliasing: Actual vs Sampled Frequencies}
+    \label{tab:aliasing-example}
+\end{table}
+
+The general expression for the apparent baseband frequency is:
+
+\begin{equation}
+    f_{alias} = |f_n - mf_s|, \qquad m \in \mathbb{N}
+\end{equation}
+
+Where $m$ is selected as the nearest integer to $f_n/f_s$ ensuring:
+
+\begin{equation}
+    0 \leq f_{alias} \leq \frac{f_s}{2}
+\end{equation}
+
+The disturbance amplitutde and phase after sampling depend on the original signal and sampling phase. This has significant implications for FOC becasue the phase currents naturally contain significant high frequency components arising from the inverter switching operation. These include PWM induced ripple currents, switching transients, electromagnetic interference, and harmonics associated with non-ideal motor behaviour. 
+
+A high frequency disturbance that would ordinarilly lie well beyond the bandwidth of the current controller may alias into a low frequency disturbance that lies within the controller bandwidth, consequently causing a response to a measurement disturbance as though it were an actual low frequency current error.
+
+
+%=========================================================================%
+\paragraph{Anti-Aliasing}
+%=========================================================================%
+
+Earlier we assumed a band-limited signal. However, real world signals are generally not perfectly band-limited. Intuitively, we know that signals with large bandwidth require high sampling rates to accurately reconstruct the signal without aliasing. It is therefore in our interest to limit bandwidth to the frequencies of interest. We can artificially impose this band limitation by passing the signal through a low pass filter before sampling. An analog low pass filter can attenuate unwanted high frequency components before the sampling operation occurs, preventing aliasing. 
+
+However, the filter introduces its own magnitude attenuation and phase lag, which must be considered during current controller design. For example, a first order low pass filter:
+
+\begin{equation}
+    H_f(s) = \frac{\omega_f}{s + \omega_f}
+\end{equation}
+
+Introduces a phase shift:
+
+\begin{equation}
+    \angle H_f(j\omega) = -\tan^-1 \left( \frac{\omega}{\omega_f} \right)
+\end{equation}
+
+Consequently, increasing the attenuation of high-frequency disturbances by reducing the filter cutoff frequency may also reduce the phase margin of the current control loop. This introduces a trade off. Suppose we introduce a filter with cutoff frequency $\omega_c$. To preserve all frequencies of interest, we require:
+
+\begin{equation}
+    \omega_c \geq \omega_{\max}
+\end{equation}
+
+After passing the signal through the filter, $\omega_{\max} = \omega_c$. To prevent spectral overlap after sampling, we require:
+
+\begin{equation}
+    \omega_s - \omega_c > \omega_c
+\end{equation}
+
+Rearranging, we find the Nyquist frequency in terms of the filter cutoff frequency, $\omega_c$:
+
+\begin{equation}
+    \omega_c < \frac{\omega_s}{2}
+\end{equation}
+
+Combining these two conditions gives:
+
+\begin{equation}
+    \omega_{\max} \leq \omega_c < \frac{\omega_s}{2}
+\end{equation}
+
+Therefore, for an ideal low pass filter, any cutoff frequency within this interval is acceptable. However, in real life, filters are non-ideal and cannot instantaneously transition from unit gain to zero gain at their cutoff frequency. For example, consider a first-order RC low-pass filter:
+
+\begin{equation}
+    H(s) = \frac{1}{1 + sRC}, \qquad \omega_c = \frac{1}{\tau} = \frac{1}{RC}
+\end{equation}
+
+Its magnitude and phase response is:
+
+\begin{equation}
+    |H(j\omega)| = \frac{1}{\sqrt{1 + (\frac{\omega}{\omega_c})^2}}
+\end{equation}
+
+\begin{equation}
+    \angle H(j\omega) = -\tan^{-1}\left(\frac{\omega}{\omega_c}\right)
+\end{equation}
+
+It is simple to show by equating the magnitude of the transfer function to $1\sqrt(2)$ ($20\log(1/\sqrt2) \approx -3 \text{dB}$) that the cut off frequency is $\omega_c = 1/RC$, and the phase lag at the cutoff frequency is $-45^\circ$. In mathematical terms:
+
+\begin{equation}
+    |H(j\omega_c)| = \frac{1}{\sqrt(2)} \approx 0.707, \qquad \angle H(j\omega_c) = -45^\circ
+\end{equation}
+
+Therefore, if you set the cutoff frequency of your practical RC filter equal to $\omega_{\max}$, the highest frequency component of interest will already expereince:
+
+\begin{enumerate}
+    \item A 29.3\% reduction in amplitude
+    \item A $45^\circ$ phase lag
+    \item Only partial attenuation of frequencies above cutoff
+\end{enumerate}
+
+Hence there are several competeting objectives. The anti-aliasing filter should attenuate high-frequency switching disturbances before they reach teh ADC, but the dynamics of the measured motor curents should be preserved as much as possible while avoiding introducing unecessary phase lag into the feedback loop. For example, suppose your current loop has a crossover frequency of 1 kHz and an ADC sampling frequency of 20 kHz. For a first-order RC filter:
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{ccc}
+        \toprule
+        \textbf{Filter Cutoff} &
+        \textbf{Phase Lag at 1 kHz} &
+        \textbf{Attenuation at 10 kHz} \\
+        \midrule
+        1 kHz & $-45.0^\circ$ & $-20.0$ dB \\
+        2 kHz & $-26.6^\circ$ & $-14.1$ dB \\
+        3 kHz & $-18.4^\circ$ & $-10.8$ dB \\
+        5 kHz & $-11.3^\circ$ & $-7.0$ dB  \\
+        8 kHz & $-7.1^\circ$  & $-4.1$ dB  \\
+        \bottomrule
+    \end{tabular}
+    \caption{Phase lag and attenuation of a first-order RC
+    low-pass filter for various cutoff frequencies.}
+    \label{tab:rc-lpf-comparison}
+\end{table}
+
+The fundamental trade-off becomes apparent:
+
+\begin{enumerate}
+    \item A lower cutoff frequency provides better anti-aliasing performance but introduces more phase lag
+    \item A higher cutoff frequency preserves better feedback dynamics but provides less attenuation of high frequency disturbances
+\end{enumerate}
+
+The additional phase lag contributes to reducing the phase margin of the current control loop, potentially compromising stability. The anti-aliasing filter must consider its attenuation at the disturbance frequencies, its phase contribution at the controller crossover frequency, and the resulting closed loop stability. As a rule of thumb, the anti-aliasing cut-off frequency should be set to approximately 10 times the worst case electrical frequency (determined by the maximum motor speed).
+
+In summary, provided that the Nyquist sampling criterion is satisfied, the spectral replicas introduced by sampling do not overlap, and the original band-limited signal can theoretically be recovered using an ideal low-pass reconstruction filter. However, practical signals are generally not strictly band-limited and may contain high-frequency disturbances beyond the Nyquist frequency. Consequently, an analog anti-aliasing filter is employed prior to sampling to attenuate these frequency components and minimize spectral overlap.
+
+Note that the anti-alias filter prevents overlap of spectral replicas after sampling, however does not filter the existance of the replicas created by sampling themselves. This is the task of the reconstruction filter. In digital field-oriented control, the controller operates directly on discrete-time current measurements, eliminating the need for continuous-time reconstruction within the measurement path, removing the need for a reconstruction filter.
+
+On the actuation side, the discrete control commands are updated periodically and maintained between successive updates. Under an averaged inverter model, this behaviour can be represented by a zero-order hold (ZOH), whose effect on the control system dynamics is examined in a subsequent section.
 
 
 
 
 %=========================================================================%
 
--3.5 Digital Implmentations of FOC
--3.5.1 Sampling the Control System
--3.5.2 Discreization of the PI Controller
--3.5.3 z-Domain Representation
--3.5.4 Computational Delay
--3.5.5 FOC Execution Sequence
+3.6 Digital Implementation of Field Oriented Control
+-Sampling the Control System
+-Discretization of the PI Controllers
+-Discrete-Time Representation of the Current Loop
+-Computational and PWM Delay
+-Discrete-Time Stability and Controller Design
+-PWM and ADC Synchronization
+-FOC Execution Sequence
 
--3.6 Rotor Position and Speed Feedback
--3.6.1 Sensored Rotor Position
+3.7 Rotor Position and Speed Feedback
+-Electrical and Mechancial Rotor Position
+-Sensored Rotor Position
+-Rotor Position Calibration and Alignment
+-Rotor Speed Estimation
+-Effects of Rotor Position and Speed Errors
 
--3.7 Sensorless Field Oriented Control
--3.7.1 Sensorless Control problem
--3.7.2 Back EMF Based Estiamtion
--3.7.3 Flux Observers
--3.7.4 State Observers
--3.7.5 Sliding Mode Observer
--3.7.6 PLL Based Angle Tracking
--3.7.7 Low Speed and Zero-Speed Limitations
+3.8 Sensorless Field Oriented Control
+-The Sensorless Control Problem
+-Observability of the PMSM
+-Back-EMF Based Estimation
+-Flux Observers
+-State Observers
+-Sliding Mode Observers
+-PLL Based Angle and Speed Tracking
+-Low-Speed and Zero-Speed Limitations
+-High Frequency Injection
+-Sensorless Startup and Closed-Loop Transistion
+
+Ch4
+
+4.1 State Space Representation of PMSM
+-Non linear model
+-Equilibrium operating points
+-Linearization and jacobian
+-Continuous and discrete time state space models
+-Controllability and observability
+
+4.2 State Feedback Control
+-Full state feedback
+-Pole placement
+-Reference tracking
+-Integral action
+-Multivariable current control
+
+4.3 Optimal Control
+-Optimal control problem forumulation
+-Quadratic cost function
+-LQR
+-Algebraic Riccati equation
+-Discrete time LQR
+-Linear Quadractic Integral Control (LQI)
+
+4.4 Advanced State Estimation
+-Stochastic system models
+-Kalman filter
+-Extended Kalman filter
+-Uscented Kalman filter
+-Linear Quadratic Gaussian Control (LQG)
+-Load torque and distrubance estimation
+
+4.5 Online Motor Parameter Estimation
+-Parameter identifiability
+-Persistent excitation
+-Least squares estimation
+-Recursive least squares (RLS)
+-Resistance estimation
+-Inductance estimation
+-PM flux linkage estimation
+-Joint state and parameter estimation
+
+4.6 Adaptive and Robust Control
+-Parameter uncertainty
+-Gain scheduling
+-Model Reference Adaptive Control (MRAC)
+-Lyapunov Stability
+-Sliding mode control
+-Disturbance observer based control
+
+4.7 Model Predictive Control
+-Prediction models
+-Prediction and control horizons
+-Cost function formulation
+-State and input constraints
+-Continuous control set MPC
+-Finite control set MPC
+-Predictive current control
+-Predictive torque control
+-Computational requirements
+
+4.8 Nonlinear Control
+-Feedback linearization
+-Backstepping control
+-Non linear MPC
+
+
+
+
+
+
 %}
 
 
