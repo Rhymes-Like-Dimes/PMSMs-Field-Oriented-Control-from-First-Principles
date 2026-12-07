@@ -32,14 +32,37 @@
 
 
 
+% ==================================================
+% Document Formatting
+% ==================================================
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1em}
+
+
+% ==================================================
+% Section Numbering and Table of Contents
+% ==================================================
+
+% Number headings through paragraphs (1.1.1.1)
+\setcounter{secnumdepth}{4}
+
+% Include headings through paragraphs in the TOC
+\setcounter{tocdepth}{4}
+
+
+% ==================================================
+% Heading Formatting
+% ==================================================
+
 % --------------------------------------------------
-% Paragraph Heading Formatting
+% Paragraph (Numbered: 1.1.1.1)
 % --------------------------------------------------
 
 \titleformat{\paragraph}[block]
   {\normalfont\normalsize\bfseries}
-  {}
-  {0pt}
+  {\theparagraph}
+  {1em}
   {}
 
 \titlespacing*{\paragraph}
@@ -49,7 +72,27 @@
 
 
 % --------------------------------------------------
-% PDF Page Formatting
+% Subparagraph (Unnumbered)
+% --------------------------------------------------
+
+\titleformat{\subparagraph}[block]
+  {\normalfont\normalsize\bfseries\itshape}
+  {}
+  {0pt}
+  {}
+
+\titlespacing*{\subparagraph}
+  {0pt}
+  {1.5ex plus .2ex}
+  {0.8ex}
+
+
+% ==================================================
+% Custom Page Formatting
+% ==================================================
+
+% --------------------------------------------------
+% FOC Block Diagram Page Overlay
 % --------------------------------------------------
 
 \newcommand{\FOCPageOverlay}{%
@@ -70,49 +113,54 @@
 }
 
 
+% ==================================================
+% Begin Document
+% ==================================================
+
+\begin{document}
+
+
 % --------------------------------------------------
-% Paragraph Formatting
+% Title Page
 % --------------------------------------------------
 
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{1em}
+\begin{titlepage}
+    \centering
+    \vspace*{0.25\textheight}
+
+    {\LARGE\textbf{Modeling and Field Oriented Control of PMSMs}\par}
+
+    \vspace{1.5cm}
+
+    {\large Jonah St. Hilaire\par}
+
+    \vspace{0.5cm}
+
+    {\large \today\par}
+
+    \vfill
+\end{titlepage}
 
 
 % --------------------------------------------------
 % Table of Contents
 % --------------------------------------------------
 
-% Include paragraph headings in the table of contents
-\setcounter{tocdepth}{4}
-
-% Number sections through subsubsections,
-% but leave paragraph headings unnumbered
-\setcounter{secnumdepth}{3}
-
-
-% --------------------------------------------------
-% Document
-% --------------------------------------------------
-
-\begin{document}
-
-
-\begin{titlepage}
-    \centering
-    \vspace*{0.25\textheight}
-    {\LARGE\textbf{Modeling and Field Oriented Control of PMSMs}\par}
-    \vspace{1.5cm}
-    {\large Jonah St. Hilaire\par}
-    \vspace{0.5cm}
-    {\large \today\par}
-    \vfill
-\end{titlepage}
-
 \tableofcontents
 \clearpage
 
+
+% --------------------------------------------------
+% List of Figures
+% --------------------------------------------------
+
 \listoffigures
 \clearpage
+
+
+% --------------------------------------------------
+% List of Tables
+% --------------------------------------------------
 
 \listoftables
 \clearpage
@@ -9038,7 +9086,7 @@ Now consider a second continuous-time signal:
 Where its frequnecy differs from $f_1$ by an integer multiple of the sampling frequency:
 
 \begin{equation}
-    f_2 = f_1 + nf_s
+    f_2 = nf_s + f_1
 \end{equation}
 
 Sampling this signal gives:
@@ -9065,9 +9113,9 @@ Consequently:
     x_1[k] = x_2[k]
 \end{equation}
 
-Therefore, when sampled at $f_s$, any sinusoid with freqeuncy $f_2 = f_1 + nf_s$ (for $n \neq 0$) produces the exact same discrete sequence and appears indistinguishable from $f_1$. 
+Therefore, when sampled at $f_s$, any sinusoid with freqeuncy $f_2 = nf_s + f_1$ (for $n \neq 0$) produces the exact same discrete sequence and appears indistinguishable from $f_1$. 
 
-In addition to integer shifts of $f_s$ applied to $f_1$, the even symmetry of the cosine function, $\cos(-\theta) = \cos(\theta)$, introduces a second aliasing condition Specifically, a frequency $f_2 = m f_s - f_1$ (for any integer $m$) also yields identical discrete samples:
+In addition to integer shifts of $f_s$ applied to $f_1$, the even symmetry of the cosine function, $\cos(-\theta) = \cos(\theta)$, introduces a second aliasing condition. Specifically, a frequency $f_2 = mf_s - f_1$ (for any integer $m$) also yields identical discrete samples:
 
 \begin{align}
     x_2[k] &= A\cos\left(2\pi \frac{m f_s - f_1}{f_s} k\right) \\
@@ -9119,7 +9167,7 @@ This inequality means $m$ must be within $0.5$ of $f_n/f_s$ so $m$ is simply cho
 
 
 %=========================================================================%
-\paragraph{Aliasing in Motor Current Measurements}
+\subparagraph{Aliasing in Motor Current Measurements}
 %=========================================================================%
 
 Consider a phase current measurement containing a fundamental current component and a higher frequency disturbance:
@@ -9179,7 +9227,7 @@ A high frequency disturbance that would ordinarilly lie well beyond the bandwidt
 
 
 %=========================================================================%
-\paragraph{Anti-Aliasing}
+\subparagraph{Anti-Aliasing}
 %=========================================================================%
 
 Earlier we assumed a band-limited signal. However, real world signals are generally not perfectly band-limited. From the Nyquist-Shannon smapling theorem, we know that signals with large bandwidth require high sampling rates to accurately reconstruct the signal without aliasing. It is therefore in our interest to limit bandwidth to the frequencies relevant to our system. We can artificially impose this band limitation by passing the signal through a low pass filter before sampling, thereby preventing aliasing.
@@ -9417,6 +9465,679 @@ The significant of this derivation is that we have now represented the hold oper
 
 
 %=========================================================================%
+\subparagraph{Transfer Function of the Zero-Order Hold}
+%=========================================================================%
+
+Recall that the transfer function of a continuous-time LTI system is given by the Laplace transform of its impulse response:
+
+\begin{equation}
+    G_{ZOH}(s) = \mathcal{L}\{h_{ZOH}(t)\}
+\end{equation}
+
+Substituting the previously established impulse response:
+
+\begin{equation}
+    G_{ZOH}(s) = \mathcal{L}\{H(t) - H(t - T_s)\}
+\end{equation}
+
+Recall the Laplace transform of the unit step function:
+
+\begin{equation}
+    \mathcal{L}\{H(t)\} = \frac{1}{s}
+\end{equation}
+
+And the time shifting property:
+
+\begin{equation}
+    \mathcal{L}\{x(t - t_0)\} = X(s)e^{-st_0}
+\end{equation}
+
+Therefore:
+
+\begin{equation}
+    G_{ZOH}(s) = \frac{1}{s} - \frac{e^{-sT_s}}{s} = \frac{1 - e^{-sT_s}}{s}
+\end{equation}
+
+This represents the continuous-time transfer funcction of the zero-order hold. Although the physical operation of the ZOH consists of simply maintaining the most recent control value, its transfer function reveals that the hold operation introduces frequency dependent dynmaics. We can investigate these dynamics by evaluating its frequency response.
+
+
+%=========================================================================%
+\subparagraph{Frequency Response of the Zero-Order Hold}
+%=========================================================================%
+
+Substituting $s = j\omega$ into the transfer function:
+
+\begin{equation}
+    G_{ZOH}(j\omega) = \frac{1 - e^{-j\omega T_s}}{j\omega}
+\end{equation}
+
+To obtain an expression from which the magnitude and phase responses can be readily determined, factor the numerator:
+
+\begin{equation}
+    1 - e^{-j\omega T_s} = e^{-j\omega\frac{T_s}{2}} \left( e^{j\omega \frac{T_s}{2}} - e^{-j\omega \frac{T_s}{2}} \right)
+\end{equation}
+
+Substituting:
+
+\begin{equation}
+    G_{ZOH}(j\omega) = e^{-j\omega \frac{T_s}{2}} \frac{e^{j\omega T_s/2} - e^{-j\omega T_s/2}}{j\omega}
+\end{equation}
+
+Recall Euler's identity:
+
+\begin{equation}
+    e^{jx} - e^{-jx} = 2j\sin(x)
+\end{equation}
+
+Consequently:
+
+\begin{equation}
+    G_{ZOH}(j\omega) = e^{-j\omega \frac{T_s}{2}}\frac{2j\sin(\omega T_s/2)}{j\omega}
+\end{equation}
+
+Simplifying:
+
+\begin{equation}
+    G_{ZOH}(j\omega) = e^{-j\omega \frac{T_s}{2}}\frac{2\sin(\omega T_s/2)}{\omega}
+\end{equation}
+
+Multiplying and dividing by $T_s$:
+
+\begin{equation}
+    G_{ZOH}(j\omega) = T_s\frac{\sin(\omega T_s/2)}{\omega T_s/2}e^{-j\omega \frac{T_s}{2}}
+\end{equation}
+
+Defining the sinc function as:
+
+\begin{equation}
+    \operatorname{sinc}(x) =
+    \begin{cases}
+        \dfrac{\sin(x)}{x}, & x \neq 0 \\
+        1, & x = 0
+    \end{cases}
+\end{equation}
+
+The frequency response becomes:
+
+\begin{equation}
+    G_{ZOH}(j\omega) = T_s\operatorname{sinc}(\frac{\omega T_s}{2})e^{-j\omega T_s/2}
+\end{equation}
+
+We recognize three principle terms from the frequency response:
+
+\begin{enumerate}
+    \item A constant scaling factor, $T_s$
+    \item A frequency dependent magnitude response, $\operatorname{sinc}(\omega T_s/2)$
+    \item A linear phase shift with frequency, $e^{-j\omega T_s/2}$
+\end{enumerate}
+
+Before investigating the magnitude and phase responses individually, we must first address the significance of the scaling factor $T_s$.
+
+
+%=========================================================================%
+\subparagraph{Normalization of the Zero-Order Hold}
+%=========================================================================%
+
+Consider the DC gain of teh ZOH transfer function:
+
+\begin{equation}
+    G_{ZOH}(0) = \lim_{s \rightarrow 0} \frac{1 - e^{-s T_s}}{s}
+\end{equation}
+
+Applying L'Hôpital's rule:
+
+\begin{equation}
+    G_{ZOH}(0) = \lim_{s \rightarrow 0} T_s e^{-sT_s}
+\end{equation}
+
+Therefore:
+
+\begin{equation}
+    G_{ZOH}(0) = T_s
+\end{equation}
+
+This result may appear counterintuitive. If the input to the ZOH is a constant discrete-time sequence, $u[k] = U_k$, then we would expect the output to also remain constant at $u_h(t) = U_k$. Why, then, does the transfer function have a DC gain of $T_s$ rather than unity? The explanation lies in the fact that the input to $G_{ZOH}(s)$ is not the original continuous-time signal, but its impulse sampled representation. Recall the frequency-domain representation of a sampled signal:
+
+\begin{equation}
+    U_s(\omega) = \frac{1}{T_s}\sum_{n=-\infty}^{\infty}U(\omega - n\omega_s)
+\end{equation}
+
+The output spectrum of the ZOH is given by:
+
+\begin{equation}
+    U_h(\omega) = G_{ZOH}(j\omega)U_s(\omega)
+\end{equation}
+
+Substituting:
+
+\begin{equation}
+    U_h(\omega) = \frac{G_{ZOH}(j\omega)}{T_s}\sum_{n=-\infty}^{\infty}U(\omega - n\omega_s)
+\end{equation}
+
+Assuming that the original continuous-time signal is band-limited and that spectral overlap does not occur, the central spectral replica can be considered independently (i.e $n = 0$):
+
+\begin{equation}
+    U_{h,baseband}(\omega) = \frac{G_{ZOH}(j\omega)}{T_s}U(\omega)
+\end{equation}
+
+Consequently, the effective frequency response relating the original continuous-time signal to the baseband component of the held signal is:
+
+\begin{equation}
+    \frac{U_{h,baseband}(\omega)}{U(\omega)} = \frac{G_{ZOH}(j\omega)}{T_s}
+\end{equation}
+
+This motivates the definition of the normalized ZOH transfer function:
+
+\begin{equation}
+    \overline{G}_{ZOH}(s) = \frac{G_{ZOH}(s)}{T_s} = \frac{1 - e^{-sT_s}}{sT_s}
+\end{equation}
+
+The normalized transfer function possesses DC gain:
+
+\begin{equation}
+    \overline{G}_{ZOH}(s) = 1
+\end{equation}
+
+Its frequency response becomes:
+
+\begin{equation}
+    \overline{G}_{ZOH}(j\omega) = \operatorname{sinc}\left( \frac{\omega T_s}{2} \right) e^{-j\omega T_s/2}
+\end{equation}
+
+Essentially, we have absorbed the $1/T_s$ factor from sampling into the ZOH transfer function since the ZOH is almost always considered as part of a sample and hold system. In otherwords, the ZOH is rarely considered in isolation of a sampled signal. Because these operations work together, it is convienient to combine their scaling factors. 
+
+
+%=========================================================================%
+\subparagraph{Magnitude Response of the Zero-Order Hold}
+%=========================================================================%
+
+Since a complex exponential possesses unity magnitude:
+
+\begin{equation}
+    |e^{-j\omega T_s/2}| = 1
+\end{equation}
+
+The normalized magnitude response is given by:
+
+\begin{equation}
+    |\overline{G}_{ZOH}(j\omega)| = \left|\operatorname{sinc}\left(\frac{\omega T_s}{2}\right)\right| = \left| \frac{\sin(\omega T_s/2)}{\omega T_s/2} \right|
+\end{equation}
+
+Recall that:
+
+\begin{equation}
+    \omega_s = \frac{2\pi}{T_s} \rightarrow T_s = \frac{2\pi}{\omega_s}
+\end{equation}
+
+Therefore:
+
+\begin{equation}
+    \frac{\omega T_s}{2} = \frac{\omega}{2} \cdot \frac{2\pi}{\omega_s} = \pi\frac{\omega}{\omega_s}
+\end{equation}
+
+The magnitude response can alternatively be expressed in terms of normalized freqeuncy:
+
+\begin{equation}
+    |\overline{G}_{ZOH}(j\omega)| = \left|\frac{\sin(\pi\omega/\omega_s)}{\pi\omega/\omega_s}\right|
+\end{equation}
+
+Now, if we evaluate the zero's of the frequency response, which occur whenever:
+
+\begin{equation}
+    \sin(\frac{\omega T_s}{2}) = 0
+\end{equation}
+
+Excluding the singularity at $\omega = 0$ (which resolves to $\operatorname{sinc}(0) = 1$):
+
+\begin{equation}
+    \frac{\omega T_s}{2} = n\pi, \qquad n \in \mathbb{Z}, n \neq 0
+\end{equation}
+
+Rearranging:
+
+\begin{equation}
+    \omega = n\frac{2\pi}{T_s}
+\end{equation}
+
+Notice something interesting: the zeros of the ZOH frequency response coincide with the centres of the spectral replicas introduced by sampling:
+
+\begin{equation}
+    U_s(\omega) = \frac{1}{T_s}\sum_{n=-\infty}^{\infty}U(\omega - n\omega_s)
+\end{equation}
+
+Consequently, the ZOH provides some attenuation of the spectral images introduced by the sampling operation. However, it does not completely eliminate these spectral images, nor does it perfectly reconstruct the original continuous-time signal. The normalized magnitude response of the ZOH can be seen in Figure \ref{fig:zoh-magnitude-response}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{zoh-magnitude-response.png}
+    \caption{Zero-Order Hold Magnitude Response}
+    \label{fig:zoh-magnitude-response}
+\end{figure}
+
+Although the zero-order holder (ZOH) preserves the exact value of each sample for the duration of the sampling interval, this does not imply that the frequency components of the original signal are preserved with equal magnitude. By holding each sample constant until the next sampling instant, the ZOH produces a staircase waveform rather than a smooth, continuous signal. This staricase waveform has a different frequency spectrum from the original signal, containing additional spectral components introduced by the sampling and holding process. The magnitude response of the ZOH therefore does not describe attentuation of individual sample values, but rather the attenutation of frequency components within the reconstructed waveform. As the signal frequency increases relative to the sampling frequency, the staircase waveoform becomes a poorer approximation of the original signal, resulting in greater attenuation of the corresponding frequency component.
+
+At the Nyqust angular frequency:
+
+\begin{equation}
+    \omega_N = \frac{\omega_s}{2} = \frac{\pi}{T_s}
+\end{equation}
+
+The magnitude response becomes:
+
+\begin{equation}
+    |\overline{G}_{ZOH}(j\omega_N)| = \frac{\sin(\pi/2)}{\pi/2} = \frac{2}{\pi} \approx 0.6366
+\end{equation}
+
+Expresssing this result in decibels:
+
+\begin{equation}
+    20\log_{10}\left(\frac{2}{\pi}\right) \approx -3.92 \text{ dB}
+\end{equation}
+
+Consequently, even within the Nyquist bandwidth, the ZOH introduces frequency depending magnitude attentuation. Although we cannot change the attenuation at the Nyquist frequency, we can mitigate this effect by sampling suffciently fast enough to reduce the attenuation at the frequencies of interest. 
+
+
+%=========================================================================%
+\subparagraph{Phase Response of the Zero-Order Hold}
+%=========================================================================%
+
+Recall the normalized frequency response:
+
+\begin{equation}
+    \overline{G}_{ZOH}(j\omega) = \operatorname{sinc}\left( \frac{\omega T_s}{2} \right) e^{-j\omega T_s/2}
+\end{equation}
+
+Within the primary Nyquist interval:
+
+\begin{equation}
+    -\frac{\omega_s}{2} \leq \omega \leq \frac{\omega_s}{2}
+\end{equation}
+
+The sinc term remains positive and real-valued. Consequently, it introduces no additional phase shift. The phase response is therefore determined entirely by the complex exponential. Is is simple to show that:
+
+\begin{equation}
+    \angle\overline{G}_{ZOH}(j\omega) = -\frac{\omega T_s}{2}
+\end{equation}
+
+Expressing the phase response in terms of normalized frequency:
+
+\begin{equation}
+    \angle\overline{G}_{ZOH}(j\omega) = -\pi\frac{\omega}{\omega_s}
+\end{equation}
+
+Or, in degrees:
+
+\begin{equation}
+    \angle\overline{G}_{ZOH}(j\omega) = -180^\circ\frac{\omega}{\omega_s}
+\end{equation}
+
+Unlike the first-order RC low-pass filter investigated in the previous section, the ZOH possesses a linear phase response wihtin the primary Nyquist interval. The following table illustrates both magnitude and phase characteristics.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{cccc}
+        \toprule
+        \textbf{$\omega/\omega_s$} &
+        \textbf{Magnitude} &
+        \textbf{Magnitude (dB)} &
+        \textbf{Phase} \\
+        \midrule
+        0.01  & 0.9998 & $-0.0014$ dB & $-1.8^\circ$ \\
+        0.025 & 0.9990 & $-0.0089$ dB & $-4.5^\circ$ \\
+        0.05  & 0.9959 & $-0.0357$ dB & $-9^\circ$ \\
+        0.10  & 0.9836 & $-0.1434$ dB & $-18^\circ$ \\
+        0.20  & 0.9355 & $-0.5792$ dB & $-36^\circ$ \\
+        0.25  & 0.9003 & $-0.9121$ dB & $-45^\circ$ \\
+        0.50  & 0.6366 & $-3.9224$ dB & $-90^\circ$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Magnitude and Phase Characteristic of the Zero-Order Hold}
+    \label{tab:zoh-freq-response}
+\end{table}
+
+An important observation can be made from these results. At frequencies significantly below the sampling frequency, the magnitude attenuation is relatively small, whereas the phase lag may already be significant. For example, at a frequency equal to one-tenth of the sampling frequency, the magnitude is reduced by only approximately $1.64\%$, while phase lag is already $18^\circ$.
+
+From a feedback control perspective, the phase lag introduced by the ZOH is therefore often more consequential than its magnitude attenuation.
+
+
+%=========================================================================%
+\subparagraph{Low-Frequency Approximation of the Zero-Order Hold}
+%=========================================================================%
+
+We have established the normalized ZOH frequency response is given by: 
+
+\begin{equation}
+    \overline{G}_{ZOH}(j\omega) = \operatorname{sinc}\left( \frac{\omega T_s}{2} \right) e^{-j\omega T_s/2}
+\end{equation}
+
+Recall the Taylor series expansion of the sine function about $x = 0$:
+
+\begin{equation}
+    \sin(x) = x - \frac{x^3}{3!} + \frac{x^5}{5!} - \cdots
+\end{equation}
+
+Dividing both sides by $x$:
+
+\begin{equation}
+    \frac{\sin(x)}{x} = 1 - \frac{x^2}{6} + \frac{x^4}{120} - \cdots
+\end{equation}
+
+For sufficiently small values of $x$, higher order terms can be neglected, and:
+
+\begin{equation}
+    \frac{\sin(x)}{x} \approx 1
+\end{equation}
+
+Applying this approximation to the sinc term:
+
+\begin{equation}
+    \operatorname{sinc}\left(\frac{\omega T_s}{2}\right) \approx 1, \qquad \frac{\omega T_s}{2} \ll 1
+\end{equation}
+
+The normalized frequency response reduces to:
+
+\begin{equation}
+    \overline{G}_{ZOH}(j\omega) \approx e^{-j\omega T_s/2}
+\end{equation}
+
+Recall the Laplace transform time-shifting property:
+
+\begin{equation}
+    \mathcal{L}\{x(t - T_d)\} = e^{-sT_d}X(s)
+\end{equation}
+
+A pure time delay of duration $T_d$ can therefore be represented by the transfer function:
+
+\begin{equation}
+    G_d(s) = e^{-sT_d}
+\end{equation}
+
+Whose frequency response is:
+
+\begin{equation}
+    G_d(j\omega) = e^{-j\omega T_d}
+\end{equation}
+
+Comparing this expression to the approximate low-frequency response of the ZOH:
+
+\begin{equation}
+    e^{-j\omega T_d} = e^{-j\omega T_s/2}
+\end{equation}
+
+We obtain:
+
+\begin{equation}
+    T_d = \frac{T_s}{2}
+\end{equation}
+
+At frequencies significantly below the sampling frequency, the normalized ZOH transfer function can be approxiamted as:
+
+\begin{equation}
+     \overline{G}_{ZOH}(j\omega) \approx e^{-sT_s/2}
+\end{equation}
+
+This is one of the most important results of this discussion: At sufficiently low frequencies, the zero-order hold behaves approximately as a pure time delay equal to half the sampling period.
+
+
+%=========================================================================%
+\subparagraph{Group Delay}
+%=========================================================================%
+
+It is important to recognize that the ZOH does not physically delay the application of a control action by half a sampling period. Under our ideal assumptions, the control output is updated immediately at the beginning of each sampling interval. However, this value becomes increasingly outdated throughout the interval as the physical system continues to evolve. The held control output ranges from being newly updated to being almost one sampling period old.
+
+To characterize the delay introduced by a system, we can examine its group delay, defined as the negative derivative of its unwrapped phase response with respect to angular frequency:
+
+\begin{equation}
+    \tau_g(\omega) = -\frac{d\phi(\omega)}{d\omega}
+\end{equation}
+
+Substituting the phase response of the ZOH:
+
+\begin{equation}
+    \tau_g(\omega) = -\frac{d}{d\omega}\left(-\frac{\omega T_s}{2}\right)
+\end{equation}
+
+Therefore:
+
+\begin{equation}
+    \tau_g(\omega) = \frac{T_s}{2}
+\end{equation}
+
+Unlike many other filters, the ZOH possess a constant group delay within the primary Nyquist interval. In otherwords, for constant group delay, the whole signal is delayed evenly without changing its shape. Therefore, we can approximate the ZOH transfer function as a pure time delay for frequencies sufficienctly small compared to the sampling frequency. For higher frequencies, we must account for the frequency-dependent magnitude attenutation.
+
+
+%=========================================================================%
+\subparagraph{Application of the Zero-Order Hold to Field Oriented Control}
+%=========================================================================%
+
+In the continuous-time formulation of field oriented control, the current controllers are assumed  to continuously evaluate the current errors and adjust the applied voltage references. In a digitally implemented system, however, the voltage references are updated at discrete instants and are maintained between consecutive control updates.
+
+Although the commanded stationary frame voltage vector remains constant throughout the control interval under the averaged inverter approximation, the electrical and mechancial dynamics of the PMSM remain continuous. Consequently, the motor currents continue to evolve between sampling instants according to the applied voltage and the instantaneous state of the motor, despite the absense of an updated control action. Consider, for example, the previously derived decoupled current dynamics of the PMSM:
+
+\begin{equation}
+    L\frac{di(t)}{dt} + R_si(t) = u(t)
+\end{equation}
+
+Where $u(t)$ represents the effective control voltage acting on the decoupled current dynamics following the application of the feedforward decoupling compensation. Assuming the effective control voltage in the reference frame being analyzed is constant throughout the sampling interval, the introduction of the ZOH allows the current dynamics to be expressed as:
+
+\begin{equation}
+    L\frac{di(t)}{dt} + R_si(t) = u[k], \qquad kT_s \leq t < (k + 1)T_s
+\end{equation}
+
+Although the controller operates on discrete-time sequences, the current continues to evolve according to this continuous-time differential equation. The controller is therefore unabled to respond to intermediate variations in the motor current until the next control update occurs.
+
+The ZOH establishes the bahaviour of the control input between consecutive sampling instants, allowing the continuous-time motor dynmaics to be solved over each sampling interval. This provides the foundation for obtaining an equivalent discrete-time representation of the motor plant, which will be developed in a subsequent section.
+
+In addition to establishing the behaviour of the applied control input between consecutive updates, the ZOH introduces frequency-dependent magnitude attenuation and phase lag into the control system, as demonstrated through its frequency response. These effects were not accounted for during the initial continuous-time current controller design and must therefore be considered when evaluating the dynamic performance and stability of the digitally implemented control system.
+
+Unlike the previously investigated anti-aliasing filter, whose frequency response is determined by its cutoff frequency, the magnitude attenuation and phase lag introduced by the ZOH are dependent on the control update period. Consequently, the sampling and control update frequencies must be selected not only with consideration of the Nyquist-Shannon sampling theorem and the prevention of aliasing, but also with consideration of the desired current control bandwidth and stability margins. These considerations are investigated in the following section.
+ 
+
+%=========================================================================%
+\paragraph{Summary}
+%=========================================================================%
+
+The introduction of a digital controller into the field oriented control system establishes a sampled-data control system consisting of both continuous-time and discrete-time components. Although the physical dynamics of the PMSM remain continuous, the acquisition of feedback quantities, evaluation of control laws, and updating of control outputs occur at discrete time instants.
+
+Throughout this subsection, the mathematical foundations of the two fundamanetal interfaces between the continuous-time and discrete-time domains have been developed:
+
+\begin{enumerate}
+    \item \textbf{Sampling:} The acquisition of continuous-time feedback quantities at discrete instants, producing discrete-time sequences suitable for numerical processing.
+    \item \textbf{Zero-Order Hold:} The maintenance of discrete-time control outputs between consecutive control updates, establishing a continuous-time input to the physical system.
+\end{enumerate}
+
+Although these operations appear relatively simple from an implementation perspective, their mathematical representations reveal additional dynamics and limitations that must be considered during the design of a digitally implemented control system.
+
+
+%=========================================================================%
+\subparagraph{Measurement and Feedback Path}
+%=========================================================================%
+
+ Through the mathematical representation of sampling using a periodic impulse train, it was demonstrated that the sampling operation introduces periodic replicas of the original continuous-time frequency spectrum:
+
+ \begin{equation}
+    X_s(\omega) = \frac{1}{T_s}\sum_{n=-\infty}^{\infty} X(\omega - n\omega_s)
+ \end{equation}
+
+ The spacing between these spectral replicas is determined by the sampling frequency. Consequently, the sampling frequency determines the range of frequencies that can be uniquely represented within a sampled signal.
+
+ For a bandlimited signal, the Nyquist-Shannon sampling theorem establishes the condition under which adjacent spectral replicas do not overlap:
+
+ \begin{equation}
+    \omega_s > 2\omega_{\max}
+ \end{equation}
+
+ Failure to satisfy this condition introduces aliasing, whereby distinct continuous-time frequency components become indistinguishable within sampled data. In the context of FOC, this is particularly significant due to the presence of high-frequency components within the measured motor currents arising from inverter switching, current ripple, switching transients, and electromagnetic interference. Although these components may exist will beyond the bandwidth of the current controller, aliasing may cause them to appear as lower-frequency disurbances withing the sampled feedback quantities.
+
+ Analog anti-aliasing filters are therefore introduced prior to sampling to attenuate unwanted high-frequency components. However, these filters also introduce frequency dependent magnitude attenuation and phase lag into the measurement path. The design of the measurement system consequently involves a compromise between the attenuation unwanted frequency components and the preservation of the feedback dynamics required for effective current regulation. 
+
+
+%=========================================================================%
+\subparagraph{Actuation Path}
+%=========================================================================%
+
+While the sampling operation determines how information concerning the physical system is acquired by the digital controller, the zero-order hold determines how the calculated control action is maintained between consecutive controller updates. 
+
+Under the averaged inverter approximation, the PWM and inverter subsystem can be represented by a zero-order hold acting on the discrete-time stationary frame voltage references. Although the commanded voltage vector is maintained throughout each control interval, the motor currents continue to evolve according to the continuous-time electrical dynamics of the PMSM.
+
+By establishing the behaviour of the applied control input throughout each sampling interval, the ZOH provides the mathematical foundation for obtaining a discrete-time representation of the continuous-time motor dynamics. 
+
+Furthermore, through the frequency domain analysis of the ZOH, it was demonstrated that the hold operation introduces frequency-dependent magnitude attenuation and phase lag, described by the normalized baseband frequency response:
+
+\begin{equation}
+    \overline{G}_{ZOH}(j\omega) = \operatorname{sinc}\left(\frac{\omega T_s}{2}\right) e^{-j\omega T_s/2}
+\end{equation}
+
+At frequencies sufficently below the control update frequency, the magnitude attenuation becomes negligible, allowing the behaviour of the ZOH to be approximated as a pure time delay equal to half the control update period:
+
+\begin{equation}
+    \overline{G}_{ZOH}(j\omega) \approx e^{-sT_s/2}
+\end{equation}
+
+Consequently, even under the assumption of instantaneous computation and ideal voltage synthesis, the finite control update frequency introduces additional dynamics into the control system.
+
+
+%=========================================================================%
+\subparagraph{Summary of Mathematical Results}
+%=========================================================================%
+
+The principal mathematical results developed throughout this subsection are summarized in Table~\ref{tab:sampling_summary}.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{2.2}
+    \begin{tabular}{|l|c|}
+        \hline
+        \textbf{Quantity or Operation} &
+        \textbf{Mathematical Representation} \\
+        \hline
+
+        Sampling Frequency &
+        $\displaystyle f_s = \frac{1}{T_s}$ \\
+        \hline
+
+        Angular Sampling Frequency &
+        $\displaystyle \omega_s = \frac{2\pi}{T_s}$ \\
+        \hline
+
+        Ideal Sampling &
+        $\displaystyle x[k] = x(kT_s)$ \\
+        \hline
+
+        Quantization Step Size &
+        $\displaystyle \Delta V = \frac{V_{FS}}{2^N}$ \\
+        \hline
+
+        Periodic Impulse Train &
+        $\displaystyle p(t) =
+        \sum_{k=-\infty}^{\infty}\delta(t-kT_s)$ \\
+        \hline
+
+        Impulse-Sampled Signal &
+        $\displaystyle x_s(t) =
+        \sum_{k=-\infty}^{\infty}
+        x[k]\delta(t-kT_s)$ \\
+        \hline
+
+        Sampled Frequency Spectrum &
+        $\displaystyle X_s(\omega) =
+        \frac{1}{T_s}
+        \sum_{n=-\infty}^{\infty}
+        X(\omega-n\omega_s)$ \\
+        \hline
+
+        Nyquist Sampling Criterion &
+        $\displaystyle \omega_s > 2\omega_{\max}$ \\
+        \hline
+
+        Aliased Frequency &
+        $\displaystyle f_{\mathrm{alias}} =
+        |f_n-mf_s|$ \\
+        \hline
+
+        First-Order Anti-Aliasing Filter &
+        $\displaystyle H_f(s) =
+        \frac{\omega_f}{s+\omega_f}$ \\
+        \hline
+
+        Anti-Aliasing Filter Magnitude Response &
+        $\displaystyle |H_f(j\omega)| =
+        \frac{1}{\sqrt{1+(\omega/\omega_f)^2}}$ \\
+        \hline
+
+        Anti-Aliasing Filter Phase Response &
+        $\displaystyle \angle H_f(j\omega) =
+        -\tan^{-1}\left(\frac{\omega}{\omega_f}\right)$ \\
+        \hline
+
+        ZOH Transfer Function &
+        $\displaystyle G_{\mathrm{ZOH}}(s) =
+        \frac{1-e^{-sT_s}}{s}$ \\
+        \hline
+
+        Normalized ZOH Transfer Function &
+        $\displaystyle \overline{G}_{\mathrm{ZOH}}(s) =
+        \frac{1-e^{-sT_s}}{sT_s}$ \\
+        \hline
+
+        Normalized ZOH Magnitude Response &
+        $\displaystyle |\overline{G}_{\mathrm{ZOH}}(j\omega)| =
+        \left|\operatorname{sinc}
+        \left(\frac{\omega T_s}{2}\right)\right|$ \\
+        \hline
+
+        ZOH Phase Response (Baseband) &
+        $\displaystyle \angle\overline{G}_{\mathrm{ZOH}}(j\omega) =
+        -\frac{\omega T_s}{2}$ \\
+        \hline
+
+        ZOH Group Delay (Baseband) &
+        $\displaystyle \tau_g = \frac{T_s}{2}$ \\
+        \hline
+
+        Low-Frequency ZOH Approximation &
+        $\displaystyle \overline{G}_{\mathrm{ZOH}}(s)
+        \approx e^{-sT_s/2}$ \\
+        \hline
+
+    \end{tabular}
+    \caption{Summary of Principal Mathematical Results
+    for Sampling, Filtering, and the Zero-Order Hold}
+    \label{tab:sampling_summary}
+\end{table}
+
+\noindent
+For the aliased frequency expression, $m$ is selected as the nearest integer to $f_n/f_s$, such that $0 \leq f_{\mathrm{alias}} \leq f_s/2$.
+
+
+%=========================================================================%
+\subparagraph{Implications for FOC}
+%=========================================================================%
+
+Collectively, the sampling operation, analog measurement filters, and zero-order hold establish the mathematical interfaces through which the digital controller interacts with the continuous-time physical system. Their introduction into the field oriented control system has sesveral fundamental implications:
+
+\begin{enumerate}
+    \item The sampling frequency and characteristics of the analog measurement system determine the information available to the digital controller.
+    \item The magnitude attenuation and phase lag introduced by the analog measurement filters modify the dynmaics of the feedback path.
+    \item The zero-order hold establishes the behaviour of the applied control input between consecutive updates, enabling the development of discrete-time motor models.
+    \item The magnitude attenuation and phase lag introduced by the ZOH modifies the dynamics of the actuation path.
+    \item The finite sampling and control update frequencies impose additional limitations on the achievable bandwidth, stability margins, and dynamic performance of the control system.
+\end{enumerate}
+
+Consequently, the selection of the sampling frequency cannot be based solely on the Nyquist-Shannon sampling criterion. It must also account for the desired dynamic performance of the control system and the additional dynamics introduced by the measurement and actuation mechanisms. The combined effects of these mechanics will be investigated following the development of the discrete-time controller, motor dynamics, and computational delay models. 
+
+Although the mathematical properties of sampling, filtering, and the zero-order hold have now been established, their interaction with the reference frame transformations employed within FOC introduces further considerations. The following subsection therefore investigates the time-domain and frequency-domain properties of these transformations and their implications for mathematical representation of the sampled-data FOC system.
+
+
+%=========================================================================%
+\subsubsection{Reference Frame Transformations in Sampled-Data FOC}
+\label{sec:discrete-reference-frame-transforms}
+%=========================================================================%
+
+
+
+
+%=========================================================================%
 
 3.6 Digital Implementation of Field Oriented Control
 -Sampling the Control System
@@ -9545,4 +10266,4 @@ Ch4
 2. Fix cascaded control structure block diagram to show position controller as proportional only, update other diagrams to reflect new icon changes etc.
 3. Add current and voltage elipse to field weakening section
 4. More detail in MPTA derivation
-5. Frequency shift effect of park and clarke transforms
+5. Frequency shift effect of park and clarke transforms, affect of ZOH and angle error due to ZOH, and solutions
