@@ -2,7 +2,7 @@
     "latex-workshop.latex.tools": [
         {
             "name": "pdflatex-direct",
-            "command": "C:/Users/jsthilaire/AppData/Local/Programs/MiKTeX/miktex/bin/x64/pdflatex.exe",
+            "command": "pdflatex",
             "args": [
                 "-synctex=1",
                 "-interaction=nonstopmode",

@@ -4,5 +4,5 @@
 \contentsline {table}{\numberline {4}{\ignorespaces SVPWM sectors and corresponding active voltage vectors.}}{101}{table.caption.45}%
 \contentsline {table}{\numberline {5}{\ignorespaces SVPWM phase duty cycles for each sector.}}{108}{table.caption.49}%
 \contentsline {table}{\numberline {6}{\ignorespaces Classification of signal types}}{145}{table.caption.66}%
-\contentsline {table}{\numberline {7}{\ignorespaces Aliasing: Actual vs Sampled Frequencies}}{153}{table.caption.74}%
-\contentsline {table}{\numberline {8}{\ignorespaces Phase lag and attenuation of a first-order RC low-pass filter for various cutoff frequencies.}}{156}{table.caption.76}%
+\contentsline {table}{\numberline {7}{\ignorespaces Aliasing: Actual vs Sampled Frequencies}}{155}{table.caption.75}%
+\contentsline {table}{\numberline {8}{\ignorespaces Phase lag and attenuation of a first-order RC low-pass filter for various cutoff frequencies.}}{157}{table.caption.77}%
