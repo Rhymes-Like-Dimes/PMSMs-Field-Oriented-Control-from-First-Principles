@@ -8671,25 +8671,23 @@ Lastly, altough field weakening extends the motor's achievable speed range, it d
 \label{sec:discrete-foc}
 %=========================================================================%
 
-Previously, we have formulated the field oriented control system in continuous-time domain, in which the motor dynamics, feedback signals, and control laws are described by continous-time differential equations. In practice, however, FOC is implemented on a digital processing system, such as a microcontroller (MCU) or digital signal processor (DSP), which acquires measurements, performs computations, and updates control outputs at discrete instants in time.
+Previously, the field-oriented control system was formulated in the continuous-time domain. In practice, however, FOC is implemented on a microcontroller (MCU) or digital signal processor (DSP), which acquires measurements, performs computations, and updates inverter commands at discrete instants. Although the motor dynamics remain continuous, the controller operates in discrete time, resulting in a sampled-data control system.
 
-Although the physical dynamics of the motor remain continous, the introduction of a digital controller results in a sampled data control system containing both continuous-time and discrete-time components. Consequently, the continuous-time control laws bust be reformulated into discrete-time representations suitable for numerical implementation.
+This introduces several practical limitations. An HVAC controller that measures temperature only once per day would struggle to maintain the desired temperature because it cannot respond to changes between measurements. Similarly, even a sophisticated motor control algorithm may perform poorly if calculating a voltage command takes one second: the rotor position and motor currents may have changed substantially before the inverter applies it.
 
-The process of sampling, discretization, computation, and pulse-width modulation introduce additional dynamics and limitations that were not considered in teh ideal continuous-time controller design. These effects influence the transient response, stability, and bandwidth of the system and must therefore be accounted for during the design of a digitally implemented FOC system.
+Further considerations arise because measurements have finite resolution, controllers must be implemented digitally, and voltage commands are held between updates. Small current variations may be lost through measurement quantization, discretization can alter the response and stability of a controller, and holding commands introduces additional attenuation and phase lag. Together, these effects limit the achievable bandwidth and can cause a controller designed in continuous time to perform poorly or become unstable when implemented digitally.
 
-This section develops the theoretical foundations of sampled-data control, derives discrete-time representations of current controllers and motor dynamics, and investigates the effects of sampling and computational delay on closed loop performance. These concepts are subsequently extended to the practical execution and synchronization of the field oriented control algorithm.
+This chapter develops the sampled-data concepts needed for digital FOC, derives discrete-time representations of the current controllers and motor dynamics, and examines their implications for closed-loop performance. It then addresses the practical execution of the FOC algorithm, including the synchronization of measurements and PWM updates.
 
 
 %=========================================================================%
-\subsubsection{Sampling the Control System}
-\label{sec:sampling}
+\subsubsection{Sampling and Zero-Order Hold}
+\label{sec:sampling-and-ZOH}
 %=========================================================================%
 
-In a digitally implemented control system, however, feedback quantities are acquired at discrete instants in time, and control actions are calculated and updated at finite intervals. Despite the discrete-time operation of the controller, the physical dynamics of the PMSM reamin continuous. The resulting system is therefore a hybrid of continuous-time and discrete-time components, known as a sampled-data control system.
+In this subsection, we examine the basis for digital control: sampling and the zero-order hold. The process of converting continuous-time signals into discrete-time signals is known as sampling, while the model for holding an output constant between execution cycles is known as the zero-order hold (ZOH). We begin with the former.
 
-The process of converting continuous-time signals into discrete-time signals is known as sampling. The frequency at which these quantities are sampled is called the sampling frequency, $f_s$, and influences the information available to the controller, the achievable control bandwidth, and the dynamic performance and stability of the closed-loop system.
-
-Consider an arbitrary continous-time signal:
+The frequency at which signals are sampled is called the sampling frequency, $f_s$, and influences the information available to the controller, the achievable control bandwidth, and the dynamic performance and stability of the closed-loop system. Consider an arbitrary continous-time signal:
 
 \[
     x(t), \qquad t \in \mathbb{R}
@@ -8746,16 +8744,16 @@ Although the terms discrete-time signal and digital signal are often used interc
 Sampling discretizes the independent variable (time), without necessarily discretizing the dependent variable (amplitude). In an actual digital control system, the sampled quantity must also be represented using a finite number of numerical values. This process is referred to as quantization. The combined sampling and quantization operation can be expressed as:
 
 \[
-    x_q[k] = Q{x(kT_s)}
+    x_q[k] = Q\{x(kT_s)\}
 \]
 
-Where $Q{\cdot}$ represents the quantization operation. For an ideal $N$-bit analog-to-digital converter (ADC) with a full-scale range of $V_{FS}$, the quantization step size is:
+Where $Q\{\cdot\}$ represents the quantization operation. For an ideal $N$-bit analog-to-digital converter (ADC) with a full-scale range of $V_{FS}$, the quantization step size is:
 
 \begin{equation}
     \Delta V = \frac{V_{FS}}{2^N}
 \end{equation}
 
-For the initial development of discrete-time FOC, we will assume that quantization errors are negligible. This allows us to treat sampled signals as continuous-valued discrete-time sequences.
+While the topic of quantization is vast and deep, for the initial development of discrete-time FOC, we will assume that quantization errors are negligible. This allows us to treat sampled signals as continuous-valued discrete-time sequences.
 
 
 %=========================================================================%
@@ -8864,7 +8862,55 @@ This abstraction is what enables use to analytically derive the frequency-domain
 \paragraph{Frequency Domain Representation of Sampling}
 %=========================================================================%
 
-Recall the continuous-time Fourier transform of a signal:
+Here, we show two methods of finding the Fourier transform of a sampled signal. The first, will be relevant for discussion on the Z-transform in a later section. The second will be immediately applicable to the topics at hand.
+
+The sampled signal is expressed in time-domain as:
+
+\begin{equation}
+    x_s(t) = \sum_{k=-\infty}^{\infty}x(kT_s)\delta(t - kT_s)
+\end{equation}
+
+Taking the Fourier transform directly:
+
+\begin{equation}
+    X_s(\omega) = \mathcal{F}\left\{ \sum_{k=-\infty}^{\infty}x(kT_s)\delta(t - kT_s) \right\}
+\end{equation}
+
+By linearity, the summation can be moved outside the transform:
+
+\begin{equation}
+    X_s(\omega) = \sum_{k=-\infty}^{\infty}\mathcal{F}\left\{x(kT_s)\delta(t - kT_s)\right\}
+\end{equation}
+
+For any given sampling index $k$, the sampled value $x(kT_s)$ is constant with respect to the continuous-time variable $t$. Therefore, it can be factored outside the Fourier transform:
+
+\begin{equation}
+    X_s(\omega) = \sum_{k=-\infty}^{\infty}x(kT_s)\mathcal{F}\left\{\delta(t - kT_s)\right\}
+\end{equation}
+
+Recall the Fourier transform pair for a shifted Dirac delta:
+
+\begin{equation}
+    \mathcal{F}\{\delta(t - t_0)\} = e^{-j\omega t_0}
+\end{equation}
+
+Applying this property gives:
+
+\begin{equation}
+    X_s(\omega) = \sum_{k=-\infty}^{\infty} x(kT_s)e^{-j\omega kT_s}
+\end{equation}
+
+Recall the sample sequence definition $x[k] = x(kT_s)$, and define the normalized discrete-time angular frequency as $\Omega = \omega T_s$ (radians per sample). If we subtitute, notice something interesting: We began by deriving the Fourier transform of a sampled signal, and we have arrived at the definition for the discrete-time Fourier transform (DTFT). 
+
+\begin{equation}
+    X(e^{j\Omega}) = \sum_{k=-\infty}^{\infty} x[k]e^{-j\Omega k}
+\end{equation}
+
+Thus, evaluating the DTFT $X(e^{j\Omega})$ at $\Omega = \omega T_s$ is identical to the continuous-time Fourier transform of the impulse-sampled signal $X_s(\omega)$: $X(e^{j\Omega})|_{\Omega = \omega T_s} = X_s(\omega)$. 
+
+Just as the Laplace transform generalizes the notion of the Fourier transform with the complex variable $s = \sigma + j\omega$, the DTFT hints at the connection to the Z-transform, which generalizes the expression by replacing $e^{j\Omega}$ with a complex variable $z = re^{j\Omega}$. The CTFT is derived from evaluating the Laplace transform purely on the imaginary axis using $s = j\omega$. Similarily, the DTFT corresponds to evaluating the Z-transform on the unit circle, $z = e^{j\Omega}$. However, for now, we save the remainder of this discussion for later sections and move on with the topics of sampling and the ZOH. 
+
+Now, we derive the frequency spectrum of a sampled signal into a form better suited to frequency domain analysis. Recall the continuous-time Fourier transform of a signal:
 
 \begin{equation}
     X(\omega) = \mathcal F\{x(t)\} = \int_{-\infty}^{\infty} x(t)e^{-j\omega t}\,dt
@@ -8882,7 +8928,7 @@ One particularly important property of the Fourier transform is that multiplicat
     \mathcal F\{x(t)y(t)\} = \frac{1}{2\pi}X(\omega) * Y(\omega)
 \end{equation}
 
-Since the sampling operating is described by:
+Note the inclusion of the $1/2\pi$ factor. Since the sampling operating is described by:
 
 \begin{equation}
     x_s(t) = x(t)p(t)
@@ -9011,17 +9057,6 @@ If we sample this signal and represent it with an impulse train, we showed previ
 
 This can be visualized in Figure \ref{fig:sampled-signal-spectrum}, where the original frequency sprectrum and sampled frequency spectrum can be observed for a sufficently high sampling rate such that no overlap occurs. 
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[
-        width=0.7\textwidth,
-        keepaspectratio
-    ]{sampled-signal-spectrum.pdf}
-
-    \caption{Sampled Signal Spectrum}
-    \label{fig:sampled-signal-spectrum}
-\end{figure}
-
 However, for the spectra at $\omega = 0$ and $\omega = \omega_s$  remain separated, the lower boundary of the first replica must lie above the upper boundary of the original spectrum. Therefore:
 
 \[
@@ -9045,6 +9080,17 @@ We obtain:
 \begin{equation}
     f_s > 2f_{\max}
 \end{equation}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[
+        width=0.8\textwidth,
+        keepaspectratio
+    ]{sampled-signal-spectrum.pdf}
+
+    \caption{Sampled Signal Spectrum}
+    \label{fig:sampled-signal-spectrum}
+\end{figure}
 
 This is the familiar sampling requirement established by the Nyquist-Shannon sampling theorem. Two important terms arise from this relationship:
 
@@ -9230,7 +9276,7 @@ A high frequency disturbance that would ordinarilly lie well beyond the bandwidt
 \subparagraph{Anti-Aliasing}
 %=========================================================================%
 
-Earlier we assumed a band-limited signal. However, real world signals are generally not perfectly band-limited. From the Nyquist-Shannon smapling theorem, we know that signals with large bandwidth require high sampling rates to accurately reconstruct the signal without aliasing. It is therefore in our interest to limit bandwidth to the frequencies relevant to our system. We can artificially impose this band limitation by passing the signal through a low pass filter before sampling, thereby preventing aliasing.
+Earlier we assumed a band-limited signal. However, real world signals are generally not perfectly band-limited. From the Nyquist-Shannon smapling theorem, we know that signals with large bandwidth require high sampling rates to effectively capture the signal without aliasing. It is therefore in our interest to limit bandwidth to the frequencies relevant to our system. We can artificially impose this band limitation by passing the signal through a low pass filter before sampling, thereby preventing aliasing.
 
 However, the filter introduces its own magnitude attenuation and phase lag, which must be considered during current controller design. For example, a first order low pass filter:
 
@@ -9284,10 +9330,10 @@ Its magnitude and phase response is:
     \angle H(j\omega) = -\tan^{-1}\left(\frac{\omega}{\omega_c}\right)
 \end{equation}
 
-It is simple to show by equating the magnitude of the transfer function to $1/\sqrt{2}$ ($20\log(1/\sqrt2) \approx -3 \text{dB}$) that the cut off frequency (the $-3$ dB point) is $\omega_c = 1/RC$, and the phase lag at the cutoff frequency is $-45^\circ$. In mathematical terms:
+It is simple to show by equating the magnitude of the transfer function to $1/\sqrt{2}$ (since $20\log(1/\sqrt2) \approx -3 \text{dB}$) that the cut off frequency (the $-3$ dB point) is $\omega_c = 1/RC$, and the phase lag at the cutoff frequency is $-45^\circ$. In mathematical terms:
 
 \begin{equation}
-    |H(j\omega_c)| = \frac{1}{\sqrt(2)} \approx 0.707, \qquad \angle H(j\omega_c) = -45^\circ
+    |H(j\omega_c)| = \frac{1}{\sqrt{2}} \approx 0.707, \qquad \angle H(j\omega_c) = -45^\circ
 \end{equation}
 
 Therefore, if you set the cutoff frequency of your practical RC filter equal to $\omega_{\max}$, the highest frequency component of interest will already expereince:
@@ -9313,6 +9359,7 @@ Hence, there are several competing objectives. The anti-aliasing filter should a
         3 kHz & $-18.4^\circ$ & $-10.8$ dB \\
         5 kHz & $-11.3^\circ$ & $-7.0$ dB  \\
         8 kHz & $-7.1^\circ$  & $-4.1$ dB  \\
+        10 kHz & $-0.006^\circ$ & $-3.01$ dB \\
         \bottomrule
     \end{tabular}
     \caption{Phase lag and attenuation of a first-order RC
@@ -9323,8 +9370,8 @@ Hence, there are several competing objectives. The anti-aliasing filter should a
 The fundamental trade-off becomes apparent:
 
 \begin{enumerate}
-    \item A lower cutoff frequency provides better anti-aliasing performance but introduces more phase lag
-    \item A higher cutoff frequency preserves better feedback dynamics but provides less attenuation of high frequency disturbances
+    \item A lower cutoff frequency provides better anti-aliasing performance but introduces more phase lag.
+    \item A higher cutoff frequency preserves better feedback dynamics but provides less attenuation of high frequency disturbances.
 \end{enumerate}
 
 The additional phase lag contributes to reducing the phase margin of the current control loop, potentially compromising stability. The anti-aliasing filter must therefore be designed with consideration of both its attenuation at disturbance frequencies and its phase contribution at the current control loop gain crossover frequency. Recall that the phase response of a first-order low-pass filter is:
@@ -9333,7 +9380,7 @@ The additional phase lag contributes to reducing the phase margin of the current
     \angle H(jw) = -\tan^{-1}\left(\frac{\omega}{\omega_f}\right)
 \end{equation}
 
-If the maximum permissible phase lag at a frequency of interest, $\omega,_i$, is defined as $\phi_{\max}$, then:
+If the maximum permissible phase lag at a frequency of interest, $\omega_i$, is defined as $\phi_{\max}$, then:
 
 \begin{equation}
     \tan^{-1}\left(\frac{\omega_i}{\omega_f}\right) \leq \phi_{\max}
@@ -9347,7 +9394,7 @@ Rearranging gives the following lower bound on the filter cutoff frequency:
 
 For example, selecting the filter cutoff frequency to be ten times greater than the frequency of interest results in a phase lag of approixmately $\approx -5.7^\circ$. In a field oriented control system, the phase currents oscillate at the motor's electrical frequency (and hence mechanical frequency/speed) under steady-state operating conditions. However, the currents also contain frequency components associated with the dynamic response of the current control loop. Consequently, selecting the filter cutoff frequency based solely on the maximum motor electrical frequency may result in excessive attenuation and phase lag of the current feedback dynamics.
 
-Since current regulation occurs in the rotating reference frame while current measurements are acquired in the stationary reference frame, frequency components associated with variations in the $dq$-axis currents may appear as sidebands around the motor electrical frequency. A conservative characteristic frequency of interest may therefore be approximated as:
+Since current regulation occurs in the rotating reference frame while current measurements are acquired in the stationary reference frame, frequency components associated with variations in the $dq$-axis currents may appear as sidebands around the motor electrical frequency. The frequency domain analysis of the Park transforms will be analyzed in the next subsection. A conservative characteristic frequency of interest may therefore be approximated as:
 
 \begin{equation}
     \omega_i \approx \omega_{e,\max} + \omega_c
@@ -9365,9 +9412,9 @@ Since much of the high frequency current ripple is associated with the periodic 
 
 In summary, provided that the Nyquist sampling criterion is satisfied, the spectral replicas introduced by sampling do not overlap, and the original band-limited signal can theoretically be recovered using an ideal low-pass reconstruction filter. However, practical signals are generally not strictly band-limited and may contain high-frequency disturbances beyond the Nyquist frequency. Consequently, an analog anti-aliasing filter is employed prior to sampling to attenuate these frequency components and minimize spectral overlap.
 
-Note that the anti-alias filter prevents overlap of spectral replicas after sampling, however does not filter the existance of the replicas created by sampling itself. This is the task of the reconstruction filter. In digital field-oriented control, the controller operates directly on discrete-time current measurements, eliminating the need for continuous-time reconstruction within the measurement path, removing the need for a reconstruction filter.
+Note that the anti-alias filter prevents overlap of spectral replicas after sampling, however does not filter the existance of the replicas created by sampling itself. This is the task of the reconstruction filter. In digital field-oriented control, the controller operates directly on discrete-time current measurements, eliminating the need for continuous-time reconstruction within the measurement path. Provided that aliasing does not occur, replicas separated by $2\pi$ radians per sample are indistinguishable in discrete time and thus have no effect. 
 
-On the actuation side, the discrete control commands are updated periodically and maintained between successive updates. Under an averaged inverter model, this behaviour can be represented by a zero-order hold (ZOH), whose effect on the control system dynamics is examined next.
+This concludes the foundations of sampling. On the actuation side, the discrete control commands are updated periodically and maintained between successive updates. Under an averaged inverter model, this behaviour can be represented by a zero-order hold (ZOH), whose effect on the control system dynamics is examined next.
 
 
 %=========================================================================%
@@ -9461,7 +9508,7 @@ Each term in the summation produces a rectangular pulse extending from $kT_s$ to
     \label{fig:zoh}
 \end{figure}
 
-The significant of this derivation is that we have now represented the hold operation as a continuous-time LTI system acting on an impulse train. Consequently, we can characterize its behaviour using the Laplace transform and conventional frequency-domain analysis.
+The significance of this derivation is that we have now represented the hold operation as a continuous-time LTI system acting on an impulse train. Consequently, we can characterize its behaviour using the Laplace transform and conventional frequency-domain analysis.
 
 
 %=========================================================================%
@@ -9498,7 +9545,7 @@ Therefore:
     G_{ZOH}(s) = \frac{1}{s} - \frac{e^{-sT_s}}{s} = \frac{1 - e^{-sT_s}}{s}
 \end{equation}
 
-This represents the continuous-time transfer funcction of the zero-order hold. Although the physical operation of the ZOH consists of simply maintaining the most recent control value, its transfer function reveals that the hold operation introduces frequency dependent dynmaics. We can investigate these dynamics by evaluating its frequency response.
+This represents the continuous-time transfer function of the zero-order hold. Although the physical operation of the ZOH consists of simply maintaining the most recent control value, its transfer function reveals that the hold operation introduces frequency dependent dynmaics. We can investigate these dynamics by evaluating its frequency response.
 
 
 %=========================================================================%
@@ -9684,7 +9731,7 @@ The magnitude response can alternatively be expressed in terms of normalized fre
 Now, if we evaluate the zero's of the frequency response, which occur whenever:
 
 \begin{equation}
-    \sin(\frac{\omega T_s}{2}) = 0
+    \sin\left(\frac{\omega T_s}{2}\right) = 0
 \end{equation}
 
 Excluding the singularity at $\omega = 0$ (which resolves to $\operatorname{sinc}(0) = 1$):
@@ -9714,7 +9761,7 @@ Consequently, the ZOH provides some attenuation of the spectral images introduce
     \label{fig:zoh-magnitude-response}
 \end{figure}
 
-Although the zero-order holder (ZOH) preserves the exact value of each sample for the duration of the sampling interval, this does not imply that the frequency components of the original signal are preserved with equal magnitude. By holding each sample constant until the next sampling instant, the ZOH produces a staircase waveform rather than a smooth, continuous signal. This staricase waveform has a different frequency spectrum from the original signal, containing additional spectral components introduced by the sampling and holding process. The magnitude response of the ZOH therefore does not describe attentuation of individual sample values, but rather the attenutation of frequency components within the reconstructed waveform. As the signal frequency increases relative to the sampling frequency, the staircase waveoform becomes a poorer approximation of the original signal, resulting in greater attenuation of the corresponding frequency component.
+Although the zero-order hold (ZOH) preserves the exact value of each sample for the duration of the sampling interval, this does not imply that the frequency components of the original signal are preserved with equal magnitude. By holding each sample constant until the next sampling instant, the ZOH produces a staircase waveform rather than a smooth, continuous signal. This staricase waveform has a different frequency spectrum from the original signal, containing additional spectral components introduced by the sampling and holding process. The magnitude response of the ZOH therefore does not describe attentuation of individual sample values, but rather the attenutation of frequency components within the reconstructed waveform. As the signal frequency increases relative to the sampling frequency, the staircase waveoform becomes a poorer approximation of the original signal, resulting in greater attenuation of the corresponding frequency component.
 
 At the Nyqust angular frequency:
 
@@ -9734,7 +9781,7 @@ Expresssing this result in decibels:
     20\log_{10}\left(\frac{2}{\pi}\right) \approx -3.92 \text{ dB}
 \end{equation}
 
-Consequently, even within the Nyquist bandwidth, the ZOH introduces frequency depending magnitude attentuation. Although we cannot change the attenuation at the Nyquist frequency, we can mitigate this effect by sampling suffciently fast enough to reduce the attenuation at the frequencies of interest. 
+Consequently, even within the Nyquist bandwidth, the ZOH introduces frequency dependent magnitude attentuation. Although we cannot change the attenuation at the Nyquist frequency, we can mitigate this effect by sampling suffciently fast enough to reduce the attenuation at the frequencies of interest. 
 
 
 %=========================================================================%
@@ -9870,7 +9917,7 @@ We obtain:
     T_d = \frac{T_s}{2}
 \end{equation}
 
-At frequencies significantly below the sampling frequency, the normalized ZOH transfer function can be approxiamted as:
+For frequencies much smaller than the sampling frequency, the normalized ZOH transfer function can be approxiamted as:
 
 \begin{equation}
      \overline{G}_{ZOH}(j\omega) \approx e^{-sT_s/2}
@@ -9912,7 +9959,7 @@ Unlike many other filters, the ZOH possess a constant group delay within the pri
 
 In the continuous-time formulation of field oriented control, the current controllers are assumed  to continuously evaluate the current errors and adjust the applied voltage references. In a digitally implemented system, however, the voltage references are updated at discrete instants and are maintained between consecutive control updates.
 
-Although the commanded stationary frame voltage vector remains constant throughout the control interval under the averaged inverter approximation, the electrical and mechancial dynamics of the PMSM remain continuous. Consequently, the motor currents continue to evolve between sampling instants according to the applied voltage and the instantaneous state of the motor, despite the absense of an updated control action. Consider, for example, the previously derived decoupled current dynamics of the PMSM:
+Although the commanded stationary frame voltage vector remains constant throughout the control interval under the averaged inverter approximation, the electrical and mechancial dynamics of the PMSM remain continuous. Consequently, the motor currents continue to evolve between sampling instants according to the applied voltage and the instantaneous state of the motor, despite the absence of an updated control action. Consider, for example, the previously derived decoupled current dynamics of the PMSM:
 
 \begin{equation}
     L\frac{di(t)}{dt} + R_si(t) = u(t)
@@ -9930,7 +9977,7 @@ The ZOH establishes the bahaviour of the control input between consecutive sampl
 
 In addition to establishing the behaviour of the applied control input between consecutive updates, the ZOH introduces frequency-dependent magnitude attenuation and phase lag into the control system, as demonstrated through its frequency response. These effects were not accounted for during the initial continuous-time current controller design and must therefore be considered when evaluating the dynamic performance and stability of the digitally implemented control system.
 
-Unlike the previously investigated anti-aliasing filter, whose frequency response is determined by its cutoff frequency, the magnitude attenuation and phase lag introduced by the ZOH are dependent on the control update period. Consequently, the sampling and control update frequencies must be selected not only with consideration of the Nyquist-Shannon sampling theorem and the prevention of aliasing, but also with consideration of the desired current control bandwidth and stability margins. These considerations are investigated in the following section.
+Unlike the previously investigated anti-aliasing filter, whose frequency response is determined by its cutoff frequency, the magnitude attenuation and phase lag introduced by the ZOH are dependent on the control update period. Consequently, the sampling and control update frequencies must be selected not only with consideration of the Nyquist-Shannon sampling theorem and the prevention of aliasing, but also with consideration of the desired current control bandwidth and stability margins.
  
 
 %=========================================================================%
@@ -9946,7 +9993,18 @@ Throughout this subsection, the mathematical foundations of the two fundamanetal
     \item \textbf{Zero-Order Hold:} The maintenance of discrete-time control outputs between consecutive control updates, establishing a continuous-time input to the physical system.
 \end{enumerate}
 
-Although these operations appear relatively simple from an implementation perspective, their mathematical representations reveal additional dynamics and limitations that must be considered during the design of a digitally implemented control system.
+These discrete components have been added to the traditional feedback control block diagram, as shown in Figure \ref{fig:digital-control-system}. Note the discretization of the controller, which will be covered soon. Although these operations appear relatively simple from an implementation perspective, their mathematical representations reveal additional dynamics and limitations that must be considered during the design of a digitally implemented control system.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        keepaspectratio
+    ]{images/digital-control-system.pdf}
+
+    \caption{Digital Control System}
+    \label{fig:digital-control-system}
+\end{figure}
 
 
 %=========================================================================%
