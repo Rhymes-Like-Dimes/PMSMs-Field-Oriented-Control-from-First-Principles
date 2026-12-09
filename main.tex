@@ -10192,6 +10192,12 @@ Although the mathematical properties of sampling, filtering, and the zero-order 
 \label{sec:discrete-reference-frame-transforms}
 %=========================================================================%
 
+Before applying the results of the previous chapter to field oriented control, we have an additional consideration: the measured quantities, controller variables, and applied voltages are represented in different reference frames.
+
+This distinction matters because a vector that is constant in one reference frame need not be constant in another. Constant $dq$ current correspond to a rotating stationary frame current vector. Likewise, a voltage vector held constant in the stationary frame becomes a changing vector in the $dq$ reference frame throughout the holding interval. Filtering and voltage holding therefore introduce effects that cannot generally be described by identical, independent filters or holds applied directly to the $dq$-axis quantities. 
+
+In this subsection, we develop the mathematical tools needed to describe these interactions. Complex vector notation is first introduced as an equivalent representation of two orthogonal components. The frequency domain properties of the Park transformation are then established and applied to stationary frame measurement filtering and voltage holding.
+
 
 
 
