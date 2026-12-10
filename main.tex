@@ -8644,18 +8644,7 @@ The $q$-axis current reference can then be limited according to:
     i_q^* = \operatorname{clamp}\left( i_{q,\mathrm{requested}}^*, -i_{q,\max}^*, i_{q,\max}^* \right)
 \end{equation}
 
-The $d$-axis reference must also be constrained so that its magnitude never exceeds the allowable current, as well as any motor specific negative $d$-axis current limit required to prevent permanent magnet demagnetization. We can see a section of the field oriented control block diagram in Figure \ref{fig:field-weakening-block-diagram} with an expanded block to show the components and steps to field weakening.
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[
-        width=\textwidth,
-        keepaspectratio
-    ]{images/field-weakening-block-diagram.pdf}
-
-    \caption{Field Weaking Block in Field Oriented Control}
-    \label{fig:field-weakening-block-diagram}
-\end{figure}
+The $d$-axis reference must also be constrained so that its magnitude never exceeds the allowable current, as well as any motor specific negative $d$-axis current limit required to prevent permanent magnet demagnetization.
 
 As the field weakening controller commands increasingly negative $d$-axis current, the remaining current available for  torque production decreases. This explains why the maximum available torque generally decreases as the motor operates further beyond its base speed. 
 
@@ -9359,7 +9348,7 @@ Hence, there are several competing objectives. The anti-aliasing filter should a
         3 kHz & $-18.4^\circ$ & $-10.8$ dB \\
         5 kHz & $-11.3^\circ$ & $-7.0$ dB  \\
         8 kHz & $-7.1^\circ$  & $-4.1$ dB  \\
-        10 kHz & $-0.006^\circ$ & $-3.01$ dB \\
+        10 kHz & $-5.71^\circ$ & $-3.01$ dB \\
         \bottomrule
     \end{tabular}
     \caption{Phase lag and attenuation of a first-order RC
@@ -9682,7 +9671,7 @@ This motivates the definition of the normalized ZOH transfer function:
 The normalized transfer function possesses DC gain:
 
 \begin{equation}
-    \overline{G}_{ZOH}(s) = 1
+    \overline{G}_{ZOH}(0) = 1
 \end{equation}
 
 Its frequency response becomes:
@@ -9920,7 +9909,7 @@ We obtain:
 For frequencies much smaller than the sampling frequency, the normalized ZOH transfer function can be approxiamted as:
 
 \begin{equation}
-     \overline{G}_{ZOH}(j\omega) \approx e^{-sT_s/2}
+     \overline{G}_{ZOH}(s) \approx e^{-sT_s/2}
 \end{equation}
 
 This is one of the most important results of this discussion: At sufficiently low frequencies, the zero-order hold behaves approximately as a pure time delay equal to half the sampling period.
@@ -10049,7 +10038,7 @@ Furthermore, through the frequency domain analysis of the ZOH, it was demonstrat
 At frequencies sufficently below the control update frequency, the magnitude attenuation becomes negligible, allowing the behaviour of the ZOH to be approximated as a pure time delay equal to half the control update period:
 
 \begin{equation}
-    \overline{G}_{ZOH}(j\omega) \approx e^{-sT_s/2}
+    \overline{G}_{ZOH}(s) \approx e^{-sT_s/2}
 \end{equation}
 
 Consequently, even under the assumption of instantaneous computation and ideal voltage synthesis, the finite control update frequency introduces additional dynamics into the control system.
@@ -10192,13 +10181,97 @@ Although the mathematical properties of sampling, filtering, and the zero-order 
 \label{sec:discrete-reference-frame-transforms}
 %=========================================================================%
 
-Before applying the results of the previous chapter to field oriented control, we have an additional consideration: the measured quantities, controller variables, and applied voltages are represented in different reference frames.
+Before applying the results of the previous subsection to field oriented control, we have an additional consideration: the measured quantities, controller variables, and applied voltages are represented in different reference frames.
 
 This distinction matters because a vector that is constant in one reference frame need not be constant in another. Constant $dq$ current correspond to a rotating stationary frame current vector. Likewise, a voltage vector held constant in the stationary frame becomes a changing vector in the $dq$ reference frame throughout the holding interval. Filtering and voltage holding therefore introduce effects that cannot generally be described by identical, independent filters or holds applied directly to the $dq$-axis quantities. 
 
 In this subsection, we develop the mathematical tools needed to describe these interactions. Complex vector notation is first introduced as an equivalent representation of two orthogonal components. The frequency domain properties of the Park transformation are then established and applied to stationary frame measurement filtering and voltage holding.
 
 
+%=========================================================================%
+\paragraph{Complex Space Vector Representation}
+%=========================================================================%
+
+Previously, the Clarke and Park transformations were formulated as matrix operations acting on vectors of electrical quantities. Although the matrix representation is convenient for expressing the individual components of these quantities, they can also be expressed using complex numbers, while will prove useful when investigating the frequency domain properties of reference frame transformations.
+
+Consider an arbitrary two dimensional vector expressed in stationary reference frame:
+
+\begin{equation}
+    \mathbf{x}_{\alpha\beta}(t) =
+    \begin{bmatrix}
+        x_{\alpha}(t) \\
+        x_{\beta}(t)
+    \end{bmatrix}
+\end{equation}
+
+The vector can alternatively be represented in the complex place by associating the $\alpha$-axis with the real axis and the $\beta$-axis with the imaginary axis:
+
+\begin{equation}
+    \underline{x}_{\alpha\beta}(t) = x_{\alpha}(t) + jx_{\beta}(t)
+\end{equation}
+
+In polar form:
+
+\begin{equation}
+    \underline{x}_{\alpha\beta} = X_m(t)e^{j\theta_x(t)}
+\end{equation}
+
+Where $X_m(t)$ represents the instantaneous magnitude of the vector:
+
+\begin{equation}
+    X_m(t) = \sqrt{x_{\alpha}^2(t) + x_{\beta}^2(t)}
+\end{equation}
+
+And $\theta_x(t)$ represents the angular orientation relative to the stationary $\alpha$ axis:
+
+\begin{equation}
+    \theta_x(t) = \operatorname{atan2}(x_{\beta}(t), x_{\alpha}(t))
+\end{equation}
+
+Unlike conventional phasor representations of sinusoidal steady state quantities, the complex space vector is an instantaneous, time-dependent quantity. Both its magnitude and angular orientation may vary arbitrarily with time. Nonetheless, typical complex number manipulation and arithmatic apply. Notably, rotation.
+
+Multiplication of a vector expressed using complex numbers has the effect of rotating the vector:
+
+\begin{equation}
+    \underline{y} = X_m e^{j\theta_x} e^{j\phi} = X_m e^{j(\theta_x + \phi)}
+\end{equation}
+
+Consequently, the angular orientation of the original vector has increased by $\phi$, while its magnitude remains unchanged. Mutliplication as shown above rotates a vector counterclockwise by $\phi$, while negating the exponent rotates the vector clockwise by the same angle. 
+
+
+%=========================================================================%
+\paragraph{Active and Passive Transformations}
+%=========================================================================%
+
+Before applying this analysis to the Park transformation, it is necessary to distinguish between two fundamentally different interpretations of a rotation.
+
+An \textit{acive transformation} rotates a vector relative to a fixed coordinate system. A \textit{passive transformation}, on the other hand, changes the coordinate system in which a vector is expressed without changing the vector itself. 
+
+Consider a vector with magnitude $X_m$ and angular orientation $\theta_x$ relative to a stationary coordinate system:
+
+\begin{equation}
+    \underline{x} = X_m e^{j\theta_x}
+\end{equation}
+
+If the vector itself is rotated counterclockwise by an angle $phi$, while the coordinate system remains stationary, its new representation becomes:
+
+\begin{equation}
+    \underline{x}_{active} = X_m e^{j(\theta + \phi)}
+\end{equation}
+
+Alternatively, suppose the vector remains unchanged, but the coordinate system is rotated couterclockwise by the same angle $phi$. Since the angular orientation of the vector is now measured relative to the rotated coordinate system, its new relative angle becomes:
+
+\begin{equation}
+    \theta_x' = \theta_x - \phi
+\end{equation}
+
+Consequently, the representation of the vector in the rotated coordinate system is:
+
+\begin{equation}
+    \underline{x}_{passive} = X_m e^{j(\theta_x - \phi)}
+\end{equation}
+
+Notice that rotating the coordinate system in one direction is mathematically equivalent to rotating the vector in the opposite direction while retaining the original coordinate system. 
 
 
 %=========================================================================%
@@ -10207,7 +10280,7 @@ In this subsection, we develop the mathematical tools needed to describe these i
 -Sampling the Control System
 -Discretization of the PI Controllers
 -Discrete-Time Representation of the Current Loop
--Computational and PWM Delay
+-Computational and PWM Delay {sampling induced angle error}
 -Discrete-Time Stability and Controller Design
 -PWM and ADC Synchronization
 -FOC Execution Sequence
