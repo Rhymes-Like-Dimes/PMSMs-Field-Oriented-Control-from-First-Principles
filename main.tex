@@ -10273,6 +10273,212 @@ Consequently, the representation of the vector in the rotated coordinate system 
 
 Notice that rotating the coordinate system in one direction is mathematically equivalent to rotating the vector in the opposite direction while retaining the original coordinate system. 
 
+This distinction is particularly important in FOC because the Park transformation is a passive coordinate transformation. Its purpose is not to physically rotate the stator current or voltage vector, but rather to express these quantities relative to a coordinate system that rotates synchronously with the rotor magnetic field.
+
+
+%=========================================================================%
+\paragraph{Complex Representation of the Park Transformation}
+%=========================================================================%
+
+Recall the Park transformation matrix:
+
+\begin{equation}
+    \begin{bmatrix}
+        x_d \\
+        x_q
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        \cos\theta_e & \sin\theta_e \\
+        -\sin\theta_e & \cos\theta_e
+    \end{bmatrix}
+    \begin{bmatrix}
+        x_{\alpha} \\
+        x_{\beta}
+    \end{bmatrix}
+\end{equation}
+
+If we convert to unit vector notation:
+
+\begin{equation}
+    x_d\hat{\mathbf{d}} + x_q\hat{\mathbf{q}} =
+    x_{\alpha}\cos\theta_e\hat{\mathbf{d}} + x_{\beta}\sin\theta_e\hat{\mathbf{d}} 
+    -x_{\alpha}\sin\theta_e\hat{\mathbf{q}} + x_{\beta}\cos\theta_e\hat{\mathbf{q}}
+\end{equation}
+
+Reorganizing
+
+\begin{equation}
+    x_d\hat{\mathbf{d}} + x_q\hat{\mathbf{q}} =
+    x_{\alpha}(\cos\theta_e\hat{\mathbf{d}} - \sin\theta_e\hat{\mathbf{q}}) + 
+    x_{\beta}(\sin\theta_e\hat{\mathbf{d}} + \cos\theta_e\hat{\mathbf{q}})
+\end{equation}
+
+We can represent two perpendicular axis of a coordinate system using using unit vectors as in typical vector representation, or, equivalently, we can use the real and imaginary axis. Define the $d$-axis to be the real axis and the $q$-axis to be the imaginary axis:
+
+\begin{equation}
+    x_d + jx_q = x_{\alpha}(\cos\theta_e - j\sin\theta_e) + x_{\beta}(\sin\theta_e + j\cos\theta_e)
+\end{equation}
+
+Factor $+j$ from the $x_\beta$ term (note that $\sin\theta = -j(j\sin\theta)$):
+
+\begin{equation}
+    x_d + jx_q = x_{\alpha}(\cos\theta_e - j\sin\theta_e) + jx_{\beta}(\cos\theta_e - j\sin\theta_e)
+\end{equation}
+
+Factoring:
+
+\begin{equation}
+    x_d + jx_q = (x_{\alpha} + jx_{\beta})(\cos\theta_e - j\sin\theta_e)
+\end{equation}
+
+Eulers identity:
+
+\begin{equation}
+    a + jb = \underbrace{R\cos\theta}_a + j\underbrace{R\sin\theta}_b = Re^{j\theta}, \qquad R = \sqrt{a^2 + b^2}
+\end{equation}
+
+And:
+
+\begin{equation}
+    a - jb = Re^{-j\theta}
+\end{equation}
+
+Therefore:
+
+\begin{equation}
+    x_d + jx_q = (|x_{\alpha\beta}|e^{j\theta_i})(e^{-j\theta_e})
+\end{equation}
+
+Let:
+
+\begin{equation}
+    \underline{x}_{\alpha\beta} = |x_{\alpha\beta}|e^{j\theta_i}, \qquad \underline{x}_{dq} = x_d + jx_q
+\end{equation}
+
+Therefore:
+
+\begin{equation}
+    \underline{x}_{dq} = \underline{x}_{\alpha\beta}e^{-j\theta_e}
+\end{equation}
+
+Hence the Park transform can be equivalently expressed as the clockwise rotation of the vector $\underline{x}_{\alpha\beta}$ in $\alpha\beta$ frame by angle $\theta_e$. As the amplitude and electrical angle can be time varying:
+
+\begin{equation}
+    \underline{x}_{dq}(t) = \underline{x}_{\alpha\beta}(t)e^{-j\theta_e(t)}
+\end{equation}
+
+Similarily the inverse Park transform is given by:
+
+\begin{equation}
+    \underline{x}_{\alpha\beta}(t) = \underline{x}_{dq}(t)e^{j\theta_e(t)}
+\end{equation}
+
+
+%=========================================================================%
+\subparagraph{Interpretation for Field Oriented Control}
+%=========================================================================%
+
+Consider the stator current space vector expressed in the stationary reference frame: 
+
+\begin{equation}
+    \underline{i}_{\alpha\beta} = I_m(t)e^{j\theta_i(t)}
+\end{equation}
+
+Where:
+
+\begin{itemize}
+    \item $I_m(t)$ is the instantaneous magnitude of the stator current vector
+    \item $\theta_i(t)$ is the angular orientation of the stator current space vector relative to the stationary $\alpha$-axis
+    \item $\theta_e(t)$ is the electrical angular orientation of the rotor magnetic field relative to the stationary $\alpha$-axis
+\end{itemize}
+
+Applying the complex Park transformation:
+
+\begin{equation}
+    \underline{i}_{dq}(t) = I_m(t)e^{j\theta_i(t)}e^{-j\theta_e(t)}
+\end{equation}
+
+Combining the exponential terms:
+
+\begin{equation}
+    \underline{i}_{dq}(t) = I_m(t)e^{j[\theta_i(t) - \theta_e(t)]}
+\end{equation}
+
+Define the relative angular displacement between the stator current vector and the rotor magnetic field:
+
+\begin{equation}
+    \delta_i(t) = \theta_i(t) - \theta_e(t)
+\end{equation}
+
+Consequently:
+
+\begin{equation}
+    \underline{i}_{dq}(t) = I_m e^{j\delta_i(t)}
+\end{equation}
+
+Expanding Eulers identity:
+
+\begin{equation}
+    \underline{i}_{dq}(t) = I_m(t)\cos\delta_i(t) + jI_m(t)\sin\delta_i(t)
+\end{equation}
+
+Like found in Chapter \ref{sec-park-transformation}, the individual $dq$-axis currents are therefore:
+
+\begin{equation}
+    i_d(t) = I_m(t)\cos\delta_i(t)
+\end{equation}
+
+\begin{equation}
+    i_q(t) = I_m(t)\sin\delta_i(t)
+\end{equation}
+
+Under steady state FOC, suppose the magnitude of the current vector and its angular displacement realtive to the rotor magnetic field remain constant:
+
+\begin{gather}
+    I_m(t) = I_m \\
+    \delta_i(t) = \delta_i
+\end{gather}
+
+The stationary-frame current vector consequently satisfies:
+
+\begin{equation}
+    \theta_i(t) = \theta_e(t) + \delta_i
+\end{equation}
+
+And can be expressed as:
+
+\begin{equation}
+    \underline{i}_{\alpha\beta}(t) = I_m e^{j[\theta_e(t) + \delta_i]}
+\end{equation}
+
+Applying the Park transformation:
+
+\begin{equation}
+    \underline{i}_{dq}(t) = I_m e^{j[\theta_e(t) + \delta_i]} e^{-j\theta_e(t)}
+\end{equation}
+
+Simplifying:
+
+\begin{equation}
+    \underline{i}_{dq}(t) = I_m e^{j\delta_i}
+\end{equation}
+
+Notice that the time-dependent rotor electrical angle has disappeared from the resulting expression. Although the stator current vector continuously rotates in the stationary reference frame, its representation in the rotating reference frame reamins constant.
+
+This result does not require the electrical angular velocity to be constant. Provided that the stator current vector maintains a constant magnitude and angular displacement relative to the rotor magnetic field, its $dq$ components remain constant even as the rotor accelerates or decelerates.
+
+Of particular interest is that this operation is accomplished through multiplication by a time-dependent complex exponential. Recall from the previous subsection that multiplication in time domain corresponds to convolution in frequency domain. Consequently, we may investigate the Park transformation not only as a geometric coordinate transformation, but also as an operation acting unpon the frequency spectrum of a siganl.
+
+
+
+
+
+
+
+
+
+
 
 %=========================================================================%
 
