@@ -9383,7 +9383,7 @@ Rearranging gives the following lower bound on the filter cutoff frequency:
 
 For example, selecting the filter cutoff frequency to be ten times greater than the frequency of interest results in a phase lag of approixmately $\approx -5.7^\circ$. In a field oriented control system, the phase currents oscillate at the motor's electrical frequency (and hence mechanical frequency/speed) under steady-state operating conditions. However, the currents also contain frequency components associated with the dynamic response of the current control loop. Consequently, selecting the filter cutoff frequency based solely on the maximum motor electrical frequency may result in excessive attenuation and phase lag of the current feedback dynamics.
 
-Since current regulation occurs in the rotating reference frame while current measurements are acquired in the stationary reference frame, frequency components associated with variations in the $dq$-axis currents may appear as sidebands around the motor electrical frequency. The frequency domain analysis of the Park transforms will be analyzed in the next subsection. A conservative characteristic frequency of interest may therefore be approximated as:
+Since current regulation occurs in the rotating reference frame while current measurements are acquired in the stationary reference frame, frequency components associated with variations in the $dq$-axis currents may appear as sidebands around the motor electrical frequency. The frequency domain analysis of the Park transforms will be analyzed in a subsequent subsection. A conservative characteristic frequency of interest may therefore be approximated as:
 
 \begin{equation}
     \omega_i \approx \omega_{e,\max} + \omega_c
@@ -10173,7 +10173,118 @@ Collectively, the sampling operation, analog measurement filters, and zero-order
 
 Consequently, the selection of the sampling frequency cannot be based solely on the Nyquist-Shannon sampling criterion. It must also account for the desired dynamic performance of the control system and the additional dynamics introduced by the measurement and actuation mechanisms. The combined effects of these mechanics will be investigated following the development of the discrete-time controller, motor dynamics, and computational delay models. 
 
-Although the mathematical properties of sampling, filtering, and the zero-order hold have now been established, their interaction with the reference frame transformations employed within FOC introduces further considerations. The following subsection therefore investigates the time-domain and frequency-domain properties of these transformations and their implications for mathematical representation of the sampled-data FOC system.
+Although the mathematical properties of sampling, filtering, and the zero-order hold have now been established, we can now examine the primary tool with which discrete control systems can by analyzed: the Z-transform.
+
+
+%=========================================================================%
+\subsubsection{The Z-Transform and Discrete-Time Systems}
+\label{sec:z-transform-discrete-systems}
+%=========================================================================%
+
+Having investigated the mathematical foundations of sampling and reconstruction, and how continuous-time signals can be represented by discrete-time sequences, and we now have the base knowledge to derive the primary tool used for analysis of discrete-time control systems.
+
+Although the Fourier transform provided a convenient framework for investigating the frequency-domain implications of these oeprations, out ultimate objective is to analyze the behaviour of digitally implemented control systems. Recall that the Laplace transform allowed us to represent continuous-time linear time-invariant systems using transfer functions, transforming differential equations into algebraic relationships in the complex $s$-domain. 
+
+However, a digitally implemented control system operates on discrete-time sequences rather than continuous-time signals. Furthermore, the sampling operating itself cannot be represented by a conventional continuous-time transfer function (like the ZOH, for example).
+
+Consequently, it is necessary to develop an equivalent framework defined directly in discrete-time domain. Just as the discrete-time Fourier transform was developed from the Fourier transform of an impulse sampled signal, the Z-transform can be developed from its Laplace transform. 
+
+In this subsection, we first investigate the limitations of conventional continuous-time transfer function analysis when applied to sampled data-systems. The mathematical definition of the Z-transform is then established, followed by its fundamental properties and its application to the representation and analysis of discrete-time dynamic systems.
+
+
+%=========================================================================%
+\paragraph{Limitations of Continuous-Time Transfer Function Analysis}
+%=========================================================================%
+
+Recall that a fundamental advantage of the Laplace transform is its ability to represent the convolution of two continuous-time signals as an algebraic multiplication:
+
+\begin{equation}
+    \mathcal{L}\{R(t) * h(t)\} = R(s)H(s), \qquad
+    \mathcal{L}\{R(t)h(t)\} = \frac{1}{2\pi}R(s) * H(s)
+\end{equation}
+
+For a continuous-time linear time-invariant (LTI) system, the relationship between its input and output can be expressed entirely in terms of its impulse response. For zero initial conditions, any output to an LTI system can be predicted given an input and its impulse response. This is a result of one of the most important properties of the Dirac delta - its ability to represent an arbitrary function as a continuous superposition of shifted impulses:
+
+\begin{equation}
+    r(t)=\int_{-\infty}^{\infty}r(\tau)\delta(t-\tau)\,d\tau
+\end{equation}
+
+Suppose we apply an LTI operator, $\mathcal{T(.)}$ to both sides of this equation:
+
+\begin{equation}
+    y(t) = \mathcal{T}(r(t)) = \mathcal{T}\left\{\int_{-\infty}^{\infty}r(\tau)\delta(t-\tau)\,d\tau\right\}
+\end{equation}
+
+Because the system is linear, we can bring the operator inside the integral. Remember that the LTI system acts on functions of time, and $r(\tau)$ is therefore constant for constant $\tau$ and varying time $t$:
+
+\begin{equation}
+    y(t)=\int_{-\infty}^{\infty}r(\tau)\mathcal{T}\{\delta(t-\tau)\}\,d\tau
+\end{equation}
+
+Recall, by definition, the impulse response is:
+
+\begin{equation}
+    h(t)=\mathcal{T}\{\delta(t)\}
+\end{equation}
+
+And because the system is time-invariant:
+
+\begin{equation}
+    \mathcal{T}\{\delta(t-\tau)\}=h(t-\tau)
+\end{equation}
+
+Therefore:
+
+\begin{equation}
+    y(t)=\int_{-\infty}^{\infty}r(\tau)h(t-\tau)\,d\tau
+\end{equation}
+
+Which is exactly convolution:
+
+\begin{equation}
+    y(t) = r(t) * h(t)
+\end{equation}
+
+Taking the Laplace transform:
+
+\begin{equation}
+    Y(s) = R(s)H(s)
+\end{equation}
+
+Consequently, under zero intial conditions, the dynamic behaviour of teh system can be characterized by its transfer function:
+
+\begin{equation}
+    H(s) = \frac{Y(s)}{R(s)}
+\end{equation}
+
+Which gives the familair transfer function result that serves as the basis for much of control theory. This representation allows interconnected systems to be analyzed through algebraic operations upon their respective transfer functions, rather than by directly solving the differential equations governing their behaviour.
+
+For example, two cascaded continuous-time LTI systems have their overall input-output relationship given by:
+
+\begin{equation}
+    Y(s) = H_2(s)H_1(s)R(s)
+\end{equation}
+
+It may therefore appear desirable to represent each component of a sampled data control system using a continuou-time transfer function, including  the sampling and reconstruction operations. Indeed, during the previous analysis of the ZOH, we established its impulse response can be represented in Laplace domain through the transfer function:
+
+\begin{equation}
+    G_{ZOH}(s) = \frac{1 - e^{-sT_S}}{s}
+\end{equation}
+
+However, an equivalent transfer function was not established for the sampling operation itself. To understand why, we must investigate  the fundamental mathematical properties of the sampling operation and determine whether it satisfies the conditions necessary for an LTI system representation.
+
+
+%=========================================================================%
+\paragraph{Linearity of the Sampling Operation}
+%=========================================================================%
+
+
+
+
+
+
+
+
 
 
 %=========================================================================%
