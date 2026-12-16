@@ -10271,19 +10271,129 @@ It may therefore appear desirable to represent each component of a sampled data 
     G_{ZOH}(s) = \frac{1 - e^{-sT_S}}{s}
 \end{equation}
 
-However, an equivalent transfer function was not established for the sampling operation itself. To understand why, we must investigate  the fundamental mathematical properties of the sampling operation and determine whether it satisfies the conditions necessary for an LTI system representation.
+However, an equivalent transfer function was not established for the sampling operation itself. To understand why, we must further investigate the fundamental mathematical properties of the sampling operation and determine whether it satisfies the conditions necessary for an LTI system representation.
 
 
 %=========================================================================%
 \paragraph{Linearity of the Sampling Operation}
 %=========================================================================%
 
+Recall that ideal periodic impulse sampling is performed by multiplying a continuous-time signal by a periodic impulse train:
+
+\begin{equation}
+    x_s(t) = x(t)p(t)
+\end{equation}
+
+Where:
+
+\begin{equation}
+    p(t) = \sum_{k=-\infty}^{\infty} \delta(t - kT_s)
+\end{equation}
+
+Define the sampling operator $\mathcal{S}\{.\}$ such that:
+
+\begin{equation}
+    \mathcal{S}\{x(t)\} = x(t)p(t)
+\end{equation}
+
+Recall that a system is linear if it satisfies the principle of superposition. Consequently, for two arbitrary input siganls $x_1(t)$ and $x_2(t)$, and two arbitrary constants $a$ and $b$, linearity requires that:
+
+\begin{equation}
+    \mathcal{S}\{ax_1(t) + bx_2(t)\} = a\mathcal{S}\{x_1(t)\} + b\mathcal{S}\{x_2(t)\}
+\end{equation}
+
+Applying the definition of the sampling operator to the linear combination of the two input siganls:
+
+\begin{equation}
+    \mathcal{S}\{ax_1(t) + bx_2(t)\} = [ax_1(t) + bx_2(t)]p(t) = ax_1(t)p(t) + bx_2(t)p(t)
+\end{equation}
+
+Consequently, ideal impulse sampling satisfies the principle of superposition and homogeneity and is therefore a linear operation.
+
+Notice that although the sampling operation involves multiplication by a time-dependent function, this does not violate linearity. The periodic impulse train is independent of the input signal, and therefore the relationship between input and output remains linear.
 
 
+%=========================================================================%
+\paragraph{Time Invairance of the Sampling Operation}
+%=========================================================================%
 
+Although the sampling operation has been demonstrated as linear, it must additionally satisfy the condition of time invariance to be classified as an LTI system.
 
+Recall that a system is time invariant if delaying its input by an arbitrary duration $t_0$ produces an equivalent delay in its output, without otherwise modifying the output signal. Consider the original sampled siganl:
 
+\begin{equation}
+    x_s(t) = \mathcal{S}\{x(t)\}
+\end{equation}
 
+For the sampling operation to be time invariant, the following equality must hold:
+
+\begin{equation}
+    \mathcal{S}\{x(t - t_0)\} = x_s(t - t_0)
+\end{equation}
+
+We will investigate each side of this expression independently. First consider delaying the continuous-time input siganl before performing the sampling operation:
+
+\begin{equation}
+    y_1(t) = \mathcal{S}\{x(t - t_0)\}
+\end{equation}
+
+Substituting the defintion of the sampling operator:
+
+\begin{equation}
+    y_1(t) = x(t - t_0)p(t)
+\end{equation}
+
+Expanding the periodic impulse train:
+
+\begin{equation}
+    y_1(t) = x(t - t_0)\sum_{k=-\infty}^{\infty} \delta(t - kT_s)
+\end{equation}
+
+Applying the multiplication property of the Dirac delta $f(t)\delta(t-t_0) = f(t_0)\delta(t-t_0)$:
+
+\begin{equation}
+    y_1(t) = \sum_{k=-\infty}^{\infty} x(kT_s - t_0)\delta(t - kT_s)
+\end{equation}
+
+Notice that although the input signal has been delayed, the sampling instants remain unchanged. The sampling clock continues the sample the input signal at integer multiples of the sampling period.
+
+Now consider performing the sampling operation before introducing the time delay:
+
+\begin{equation}
+    y_2(t) = x_s(t - t_0)
+\end{equation}
+
+Recall that:
+
+\begin{equation}
+    x_s(t) = \sum_{k=-\infty}^{\infty} x(kT_s)\delta(t - kT_s)
+\end{equation}
+
+Replacing $t$ with $t - t_0$:
+
+\begin{equation}
+    y_2(t) = \sum_{k=-\infty}^{\infty} x(kT_s)\delta(t - kT_s - t_0)
+\end{equation}
+
+In contrast to the previous operation, delaying the sampled signal shifts the locations of the impulses themselves. Comparing the two expressions:
+
+\begin{equation}
+    y_1(t) = \sum_{k=-\infty}^{\infty} x(kT_s - t_0)\delta(t - kT_s)
+\end{equation}
+
+\begin{equation}
+    y_2(t) = \sum_{k=-\infty}^{\infty} x(kT_s)\delta(t - kT_s - t_0)
+\end{equation}
+
+Consequently:
+
+\begin{equation}
+    \mathcal{S}\{x(t - t_0)\} \neq x_s(t - t_0)
+\end{equation}
+
+The sampling operation therefore does not satisfy the condition of time invariance.
+
+Physically, this behaviour arises because the sampling operation depends not only upon the input signal, but also upon an independently defined sampling clock. Delaying the input signal changes its temporal relationship with the sampling clock, thereby modifying the values obtained during the sampling operation.
 
 
 
