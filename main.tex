@@ -10396,6 +10396,134 @@ The sampling operation therefore does not satisfy the condition of time invarian
 Physically, this behaviour arises because the sampling operation depends not only upon the input signal, but also upon an independently defined sampling clock. Delaying the input signal changes its temporal relationship with the sampling clock, thereby modifying the values obtained during the sampling operation.
 
 
+%=========================================================================%
+\paragraph{Frequency-Domain Interpretation of the Sampling Operation}
+%=========================================================================%
+
+An alternative explanation for why sampling cannot be represented by a conventional continuous-time transfer function can be established by examining its frequency domain behaviour.
+
+Recall that an LTI system responds to a complex exponential input (i.e a sinusoidal input) of angular frequency $\omega_0$ by producing a complex exponential output of the same angular frequency:
+
+\begin{equation}
+    x(t) = e^{j\omega_0t}
+\end{equation}
+
+\begin{equation}
+    y(t) = H(j\omega_0)e^{j\omega_0t}
+\end{equation}
+
+The system modifies the magnitude and phase of the original frequeny component, but does not introduce additional frequency components.
+
+This property forms the mathematical basis of conventional frequency-response analysis.
+
+Now consider applying the sampling operation to the same complex exponential input:
+
+\begin{equation}
+    x_s(t) = e^{j\omega_0t}p(t)
+\end{equation}
+
+Recall the Fouirer series representation of the periodic impulse train:
+
+\begin{equation}
+    p(t) = \frac{1}{T_s}\sum_{n=-\infty}^{\infty}{e^{j\omega_st}}
+\end{equation}
+
+Where:
+
+\begin{equation}
+    \omega_s = \frac{2\pi}{T_s}
+\end{equation}
+
+Substituting:
+
+\begin{equation}
+    x_s(t) = \frac{1}{T_s}e^{j\omega_0t}\sum_{n=-\infty}^{\infty}{e^{j\omega_st}}
+\end{equation}
+
+Distributing the complex exponential:
+
+\begin{equation}
+    x_s(t) = \frac{1}{T_s}\sum_{n=-\infty}^{\infty}e^{j(\omega_0 + n\omega_s)t}
+\end{equation}
+
+Notice that although the original input signal contains only a single frequency component located at $\omega_0$, the sampled signal contains an infinite number of frequency components located at:
+
+\begin{equation}
+    \omega_n = \omega_0 + n\omega_s, \qquad n \in \mathcal{Z}
+\end{equation}
+
+This result is consistent with the spectral replication property established during the previous analysis of sampling:
+
+\begin{equation}
+    X_s(\omega) = \frac{1}{T_s}\sum_{n=-\infty}^{\infty}X(\omega - n\omega_s)
+\end{equation}
+
+Unlike an LTI system, which independently modifies the magnitude and phase of each frequency component, the sampling operation introduces additional frequency components through the periodic modulation of the input signal.
+
+Consequently the output spectrum at a particular angular frequency may depend upon the input spectrum at multiple angular frequencies. It is therefore not possible to describe the sampling operation using a conventional scalar continuous-time transfer function satisfying:
+
+\begin{equation}
+    X_s(s) = G_s(s)X(s)
+\end{equation}
+
+For arbitrary input signals. 
+
+
+%=========================================================================%
+\paragraph{Comparison with the Zero-Order Hold}
+%=========================================================================%
+
+In contrast to the sampling operation, recall that the zero-order hold was represented as a convolution between the impulse sampled signal and a rectangular impulse response:
+
+\begin{equation}
+    x_h(t) = x_s(t) * h_{ZOH}(t)
+\end{equation}
+
+Where:
+
+\begin{equation}
+    h_{ZOH}(t) =
+    \begin{cases}
+        1, & 0 \leq t < T_s \\
+        0, & otherwise
+    \end{cases}
+\end{equation}
+
+Since the rectangular impulse response is fixed and independent of the absolute time at which an input impulse occurs, the corresponding convolution system is both linear and time invariant.
+
+Taking the Laplace transform:
+
+\begin{equation}
+    X_h(s) = X_s(s)G_{ZOH}(s)
+\end{equation}
+
+Where:
+
+\begin{equation}
+    G_{ZOH}(s) = \frac{1 - e^{-sT_s}}{s}
+\end{equation}
+
+Consequently, although the reconstruction of a continuous-time signal from its impulse sampled representation can be described using a conventional continuous-time transfer function, the sampling operation itself cannot.
+
+It is important to distinguish between the LTI representation of the zero-order hold and the complete sampling and holding operation. 
+
+Consider the combined operation:
+
+\begin{equation}
+    x_h(t) = [x(t)p(t)] * h_{ZOH}(t)
+\end{equation}
+
+Although convolution with the ZOH impulse response is an LTI operation, the preceding multiplication by the periodic impulse train is time varying.
+
+Consequently, the complete sampling and holding system is not generally LTI within the continuous time domain.
+
+The transfer function of the zero-order hold therefore characterizes the reconstruction operation acting upon the impulse-sampled signal, rather than the complete transformation from the original coninous-time signal to the reconstructed signal. 
+
+
+
+
+
+
 
 %=========================================================================%
 \subsubsection{Reference Frame Transformations in Sampled-Data FOC}
